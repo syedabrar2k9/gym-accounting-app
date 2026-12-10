@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ledgerbook Multi-Branch</title>
+<style>
+  .login{max-width:420px;margin:40px auto}
+  .login input{width:100%;font-size:16px;padding:10px}
+  .login .btn{width:100%;padding:11px;font-size:15px;margin-top:6px}
+  .linkbtn{background:none;border:0;color:var(--accent);cursor:pointer;padding:6px 0;font:inherit;text-decoration:underline}
+  header #whoName{font-size:12px;color:#c7cdd8}
+  :root{--bg:#f6f7f9;--card:#fff;--ink:#1d2433;--muted:#667085;--line:#e4e7ec;--accent:#1f6feb;--accent-soft:#e8f0fe;--good:#12805c;--bad:#c4320a;--warn:#b54708}
+  *{box-sizing:border-box}
+  body{margin:0;font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;background:var(--bg);color:var(--ink)}
+  header{position:sticky;top:0;z-index:5;background:var(--head,#101828);color:#fff;display:flex;gap:16px;align-items:center;padding:10px 18px;flex-wrap:wrap}
+  header h1{font-size:15px;margin:0 12px 0 0;font-weight:650;letter-spacing:.2px;display:flex;align-items:center;gap:10px}
+  header h1 img{height:30px;max-width:120px;object-fit:contain;background:#fff;border-radius:6px;padding:2px}
+  header h1 small{font-weight:400;color:#c7cdd8;font-size:12px}
+  .swatches{display:flex;gap:10px;flex-wrap:wrap}
+  .sw{border:2px solid var(--line);border-radius:10px;padding:8px 10px;cursor:pointer;display:flex;gap:8px;align-items:center;background:#fff;font:inherit;color:var(--ink)}
+  .sw.on{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-soft)}
+  .sw i{width:34px;height:22px;border-radius:5px;display:inline-block;position:relative;overflow:hidden}
+  .sw i b{position:absolute;right:0;top:0;bottom:0;width:45%}
+  .logo-box{width:160px;height:90px;border:1px dashed #d0d5dd;border-radius:8px;display:flex;align-items:center;justify-content:center;background:#fff;color:var(--muted);font-size:12px}
+  .logo-box img{max-width:150px;max-height:80px;object-fit:contain}
+  .doc .logo{max-height:64px;max-width:180px;object-fit:contain;margin-bottom:6px;display:block}
+  header label{font-size:12px;color:#c7cdd8;display:flex;gap:6px;align-items:center}
+  header select{background:#1d2939;color:#fff;border:1px solid #344054;border-radius:6px;padding:5px 8px}
+  header .sp{flex:1}
+  .tag{font-size:11px;padding:2px 8px;border-radius:99px;background:#344054;color:#fff}
+  nav{display:flex;gap:2px;padding:0 18px;background:#fff;border-bottom:1px solid var(--line);overflow-x:auto}
+  nav button{border:0;background:none;padding:11px 12px;font:inherit;color:var(--muted);cursor:pointer;border-bottom:2px solid transparent;white-space:nowrap}
+  nav button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+  main{padding:18px;max-width:1180px;margin:0 auto}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px;margin-bottom:16px}
+  .card h2{font-size:15px;margin:0 0 12px}
+  .card h3{font-size:13px;margin:14px 0 8px;color:var(--muted);text-transform:uppercase;letter-spacing:.4px}
+  .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+  .kpi{border:1px solid var(--line);border-radius:8px;padding:12px}
+  .kpi b{display:block;font-size:20px;margin-top:4px}
+  .kpi span{color:var(--muted);font-size:12px}
+  table{width:100%;border-collapse:collapse}
+  th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+  th{font-size:12px;color:var(--muted);font-weight:600}
+  td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+  tr.total td{font-weight:650;border-top:2px solid var(--ink)}
+  label.f{display:flex;flex-direction:column;gap:4px;font-size:12px;color:var(--muted)}
+  input,select,textarea{font:inherit;padding:7px 9px;border:1px solid #d0d5dd;border-radius:6px;background:#fff;color:var(--ink)}
+  input[type=checkbox]{width:16px;height:16px}
+  .row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+  .row>*{min-width:140px}
+  .chk{display:flex;gap:6px;align-items:center;font-size:13px;color:var(--ink);min-width:0}
+  .btn{border:1px solid #d0d5dd;background:#fff;border-radius:6px;padding:7px 12px;font:inherit;cursor:pointer;color:var(--ink)}
+  .btn.p{background:var(--accent);border-color:var(--accent);color:#fff}
+  .btn.s{padding:4px 9px;font-size:12px}
+  .btn:disabled{opacity:.5;cursor:default}
+  .pill{font-size:11px;padding:2px 8px;border-radius:99px;background:#f2f4f7;color:#344054;white-space:nowrap}
+  .pill.posted,.pill.paid{background:#ecfdf3;color:var(--good)}
+  .pill.draft{background:#f2f4f7}
+  .pill.pending_approval,.pill.part_paid,.pill.pending{background:#fffaeb;color:var(--warn)}
+  .pill.void,.pill.overdue,.pill.rejected{background:#fef3f2;color:var(--bad)}
+  .pill.converted{background:var(--accent-soft);color:var(--accent)}
+  .muted{color:var(--muted)}
+  .note{background:var(--accent-soft);border-radius:8px;padding:10px 12px;font-size:13px;margin-bottom:14px}
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);max-width:720px;padding:11px 16px;border-radius:8px;color:#fff;background:#101828;box-shadow:0 6px 24px rgba(0,0,0,.2);display:none;z-index:20}
+  #toast.err{background:var(--bad)}
+  #toast.ok{background:var(--good)}
+  .lines td{padding:5px 4px}
+  .lines input,.lines select{width:100%}
+  #loading{padding:60px;text-align:center;color:var(--muted)}
+  dialog{border:0;border-radius:10px;padding:0;max-width:640px;width:92vw}
+  dialog::backdrop{background:rgba(16,24,40,.45)}
+  .doc{padding:28px;font-size:13px}
+  .doc h2{margin:0 0 2px;font-size:18px}
+  .doc .hd{display:flex;justify-content:space-between;gap:16px;margin-bottom:16px}
+  .doc .mem{background:#f9fafb;border:1px solid var(--line);border-radius:6px;padding:8px 10px;margin:4px 0}
+  .dlgbar{display:flex;gap:8px;justify-content:flex-end;padding:12px 16px;border-top:1px solid var(--line)}
+  @media print{header,nav,#toast,.dlgbar,main{display:none!important} dialog{position:static;box-shadow:none;width:100%;max-width:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1><img id="hdrLogo" alt="" hidden><span id="hdrName">Ledgerbook Multi-Branch</span></h1>
+  <label>Branch <select id="scope"></select></label>
+  <span class="tag" id="roleTag"></span>
+  <span class="sp"></span>
+  <span id="whoName"></span>
+  <button class="btn s" id="outBtn" hidden style="background:#1d2939;color:#fff;border-color:#344054">Sign out</button>
+</header>
+<nav id="nav"></nav>
+<main id="main"><div id="loading">Connecting…</div></main>
+<div id="toast"></div>
+<dialog id="dlg"><div id="dlgBody"></div><div class="dlgbar"><button class="btn" id="printBtn">Print</button><button class="btn p" id="dlgClose">Close</button></div></dialog>
+<dialog id="askDlg"><form id="askForm" class="doc" method="dialog"><h2 id="askTitle" style="font-size:16px;margin-bottom:6px"></h2><p id="askText" class="muted"></p><div id="askFields" style="display:flex;flex-direction:column;gap:10px"></div>
+<div class="row" style="justify-content:flex-end;margin-top:16px"><button type="button" class="btn" id="askCancel">Cancel</button><button type="submit" class="btn p" id="askOk">OK</button></div></form></dialog>
+
+<script src="supabase-2.119.2.js"></script>
+<script type="module">
+const SUPABASE_URL = 'https://wnztsgvagfdvaifxkhwr.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_1CNFvS4E5MSdbV8Qy08EpQ_1ZBMSrrz';   // publishable key: safe in the page; row-level security protects the data
+const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth:{ persistSession:true, autoRefreshToken:true, detectSessionInUrl:true } });
+
+// ------------------------------------------------------------------ themes
+const THEMES = {
+  ocean:   {name:'Ocean blue',    accent:'#1f6feb', head:'#101828'},
+  emerald: {name:'Emerald',       accent:'#0f8a5f', head:'#0b2b22'},
+  royal:   {name:'Royal purple',  accent:'#6941c6', head:'#1f1535'},
+  sunset:  {name:'Sunset orange', accent:'#e8590c', head:'#2b1608'},
+  charcoal:{name:'Charcoal',      accent:'#344054', head:'#0c111d'},
+  crimson: {name:'Crimson',       accent:'#c01048', head:'#2a0a16'},
+};
+function softOf(hex){ const n=parseInt(hex.slice(1),16); const r=n>>16,g=(n>>8)&255,b=n&255; const m=(c)=>Math.round(c+(255-c)*0.88); return `rgb(${m(r)},${m(g)},${m(b)})`; }
+function applyTheme(themeKey, accent){
+  const t = THEMES[themeKey] || THEMES.ocean; const a = accent || t.accent; const r=document.documentElement.style;
+  r.setProperty('--accent', a); r.setProperty('--accent-soft', softOf(a)); r.setProperty('--head', t.head);
+}
+async function loadBranding(){
+  const s = await q1(`select company_name, logo_data, theme, accent_color from company_settings`);
+  applyTheme(s.theme, s.accent_color);
+  $('#hdrName').textContent = s.company_name || 'Ledgerbook Multi-Branch';
+  const img=$('#hdrLogo'); if(s.logo_data){ img.src=s.logo_data; img.hidden=false; } else { img.hidden=true; img.removeAttribute('src'); }
+  document.title = (s.company_name||'Ledgerbook') + ' · Multi-Branch';
+}
+// Shrink an uploaded logo so it stays small enough to save and print.
+function readLogo(file){
+  return new Promise((res,rej)=>{
+    if(!file || !/^image\//.test(file.type)) return rej(new Error('Choose an image file (PNG, JPG, SVG or WebP).'));
+    const fr=new FileReader(); fr.onerror=()=>rej(new Error('Could not read the file.'));
+    fr.onload=()=>{ const img=new Image(); img.onerror=()=>rej(new Error('Could not open this image.'));
+      img.onload=()=>{ const max=400, k=Math.min(1, max/Math.max(img.width||max, img.height||max));
+        const c=document.createElement('canvas'); c.width=Math.max(1,Math.round((img.width||max)*k)); c.height=Math.max(1,Math.round((img.height||max)*k));
+        c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+        let out=c.toDataURL('image/png'); if(out.length>380000) out=c.toDataURL('image/webp',0.85); if(out.length>380000) out=c.toDataURL('image/jpeg',0.8);
+        if(out.length>390000) return rej(new Error('Logo is too large even after shrinking. Try a simpler image.'));
+        res(out); };
+      img.src=fr.result; };
+    fr.readAsDataURL(file);
+  });
+}
+
+// ------------------------------------------------------------------ backup and restore
+async function makeBackup(){
+  const { data, error } = await sb.rpc('export_backup'); if(error) throw new Error(error.message); return data;
+}
+let DL = null;
+async function saveFile(filename, text, type='application/json'){
+  try{ if(window.claude?.use && DL===null) DL = await Promise.race([window.claude.use('downloads'), new Promise(r=>setTimeout(()=>r(false),4000))]) || false; }catch(e){ DL = false; }
+  if(DL){ await DL.save({filename, data:text}); return; }
+  const url = URL.createObjectURL(new Blob([text], {type})); const a=document.createElement('a');
+  a.href=url; a.download=filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(()=>URL.revokeObjectURL(url), 4000);
+}
+function lastBackup(){ try{ return localStorage.getItem('lbmb-last-backup'); }catch(e){ return null; } }
+
+// ------------------------------------------------------------------ state
+let me = null, scope = 'all', tab = 'dashboard';
+let branches = [], myBranches = [];
+const $ = (s)=>document.querySelector(s);
+const esc = (s)=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const aed = (f)=>{ if(f==null) return ''; const n=Number(f)/100; return n.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}); };
+const fils = (v)=>Math.round(parseFloat(String(v).replace(/,/g,''))*100)||0;
+const today = ()=>new Date().toISOString().slice(0,10);
+const month1 = (d)=>(d||today()).slice(0,7)+'-01';
+const dshow = (s)=>{ if(!s) return ''; const d=new Date(String(s).length>10 ? s : s+'T00:00:00'); return d.toLocaleDateString('en-GB',{day:'2-digit',month:'short',year:'numeric'}); };
+const pill = (s)=>`<span class="pill ${esc(s)}">${esc(String(s).replace('_',' '))}</span>`;
+
+// In-page dialog (browser prompt/confirm are blocked inside hosted pages).
+function ask(title, text, fields=[]){
+  return new Promise(res=>{
+    const d=$('#askDlg'); $('#askTitle').textContent=title; $('#askText').textContent=text||'';
+    $('#askFields').innerHTML = fields.map(f=>`<label class="f">${esc(f.label)}${f.options?`<select data-ask="${f.k}">${f.options.map(([v,l])=>`<option value="${esc(v)}">${esc(l)}</option>`).join('')}</select>`:`<input data-ask="${f.k}" value="${esc(f.value??'')}">`}</label>`).join('');
+    let done=false; const finish=(v)=>{ if(done) return; done=true; d.close(); res(v); };
+    $('#askCancel').onclick=()=>finish(null);
+    $('#askForm').onsubmit=(e)=>{ e.preventDefault(); const v={}; d.querySelectorAll('[data-ask]').forEach(el=>v[el.dataset.ask]=el.value); finish(fields.length?v:true); };
+    d.onclose=()=>finish(null);
+    d.showModal(); const first=d.querySelector('[data-ask]'); if(first) first.focus();
+  });
+}
+function toast(msg, kind=''){ const t=$('#toast'); t.textContent=msg; t.className=kind; t.style.display='block'; clearTimeout(toast.h); toast.h=setTimeout(()=>t.style.display='none', kind==='err'?7000:3500); }
+function cleanErr(e){ return String(e && e.message || e).replace(/^error:\s*/i,''); }
+
+// Dates come back as JS Date objects: turn plain dates into 'YYYY-MM-DD' and timestamps into ISO text.
+const fixDates = (row)=>{ for(const k in row){ const v=row[k]; if(v instanceof Date){ row[k] = (v.getUTCHours()||v.getUTCMinutes()||v.getUTCSeconds()||v.getUTCMilliseconds()) ? v.toISOString() : v.toISOString().slice(0,10); } } return row; };
+const norm = (v)=> v===undefined ? null : (v instanceof Date ? v.toISOString() : (typeof v==='bigint' ? Number(v) : v));
+async function q(sql, params=[]){
+  const { data, error } = await sb.rpc('app_query', { p_sql: sql, p_params: params.map(norm) });
+  if(error){ if(/JWT|sign in/i.test(error.message)) { await sb.auth.signOut(); location.reload(); } throw new Error(error.message); }
+  return data;
+}
+async function q1(sql, params=[]){ return (await q(sql, params))[0]; }
+async function act(fn, okMsg){ try{ const r = await fn(); if(okMsg) toast(typeof okMsg==='function'?okMsg(r):okMsg,'ok'); await render(); return r; }catch(e){ toast(cleanErr(e),'err'); } }
+
+async function loadMe(user){
+  const p = await q1(`select p.full_name, cr.role crole, (select string_agg(br.role::text || ' · ' || b.code, ', ' order by b.code) from branch_roles br join branches b on b.id=br.branch_id where br.user_id=p.id) broles
+     from profiles p left join company_roles cr on cr.user_id=p.id where p.id = auth.uid()`);
+  const label = p?.crole ? ({owner:'Owner', finance:'Finance'})[p.crole] : (p?.broles||'').replace(/branch_manager/g,'Branch manager').replace(/front_desk/g,'Front desk').replace(/viewer/g,'Viewer');
+  me = { id:user.id, email:user.email, name:(p?.full_name)||user.email, role: label || 'No access yet' };
+  branches = await q(`select id, code, name from branches order by code`);
+  myBranches = branches;
+  me.wide = (await q1(`select is_company_wide() w`)).w;
+  me.isOwner = (await q1(`select is_owner() o`)).o;
+  scope = me.wide ? 'all' : branches[0]?.id;
+  $('#scope').innerHTML = (me.wide?'<option value="all">All branches (combined)</option>':'') + branches.map(b=>`<option value="${b.id}">${esc(b.code)} · ${esc(b.name)}</option>`).join('');
+  $('#scope').value = scope; $('#scope').disabled = !me.wide && branches.length < 2;
+  $('#roleTag').textContent = me.role; $('#whoName').textContent = me.email; $('#outBtn').hidden = false;
+  await loadBranding();
+}
+async function signIn(){ const { data } = await sb.auth.getUser(); await loadMe(data.user); }
+const scopeArr = ()=> scope==='all' ? null : [scope];
+const workBranch = ()=> scope==='all' ? branches[0]?.id : scope;
+const branchOptions = (sel)=>branches.map(b=>`<option value="${b.id}" ${b.id===sel?'selected':''}>${esc(b.code)} · ${esc(b.name)}</option>`).join('');
+
+// ------------------------------------------------------------------ login
+function loginView(mode='in', msg=''){
+  $('#nav').innerHTML=''; $('#outBtn').hidden = true; $('#whoName').textContent=''; $('#roleTag').textContent=''; $('#scope').innerHTML='';
+  const titles = {in:'Sign in', up:'Create the Owner account', forgot:'Reset your password', newpw:'Choose a new password'};
+  $('#main').innerHTML = `<div class="card login"><h2>${titles[mode]}</h2>${msg?`<p class="note">${esc(msg)}</p>`:''}
+   <form id="lf" style="display:flex;flex-direction:column;gap:10px">
+    ${mode!=='newpw'?`<label class="f">Email<input id="l_email" type="email" autocomplete="username" required></label>`:''}
+    ${mode==='in'||mode==='up'||mode==='newpw'?`<label class="f">${mode==='in'?'Password':'New password (at least 8 characters)'}<input id="l_pw" type="password" autocomplete="${mode==='in'?'current-password':'new-password'}" required minlength="${mode==='in'?1:8}"></label>`:''}
+    <button class="btn p" type="submit">${{in:'Sign in',up:'Create account',forgot:'Send reset link',newpw:'Save new password'}[mode]}</button></form>
+   ${mode==='in'?`<p style="margin-top:12px"><button class="linkbtn" id="l_forgot">Forgot password?</button></p>
+     <p class="muted" style="font-size:12px">Staff: the Owner gives you your email and first password. Owner, first time only: <button class="linkbtn" id="l_up">create the Owner account</button>.</p>`
+    :`<p style="margin-top:12px"><button class="linkbtn" id="l_back">Back to sign in</button></p>`}</div>`;
+  if($('#l_forgot')) $('#l_forgot').onclick=()=>loginView('forgot');
+  if($('#l_up')) $('#l_up').onclick=()=>loginView('up','Use the Owner email you gave Claude. Supabase emails you a link to confirm it; open it, then come back here and sign in.');
+  if($('#l_back')) $('#l_back').onclick=()=>loginView('in');
+  $('#lf').onsubmit = async(e)=>{ e.preventDefault(); const btn=e.target.querySelector('button'); btn.disabled=true;
+    try{
+      const email = $('#l_email')?.value.trim(), pw = $('#l_pw')?.value;
+      if(mode==='in'){ const { error } = await sb.auth.signInWithPassword({ email, password:pw }); if(error) throw error; await startApp(); }
+      else if(mode==='up'){ const { data, error } = await sb.auth.signUp({ email, password:pw, options:{ emailRedirectTo: location.origin + location.pathname } }); if(error) throw error;
+        if(data.session) await startApp(); else loginView('in','Account created. Check your email and tap the confirmation link, then sign in here.'); }
+      else if(mode==='forgot'){ const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname }); if(error) throw error; loginView('in','If that email has a login, a reset link is on its way.'); }
+      else if(mode==='newpw'){ const { error } = await sb.auth.updateUser({ password:pw }); if(error) throw error; toast('Password changed.','ok'); await startApp(); }
+    }catch(err){ toast(cleanErr(err),'err'); btn.disabled=false; }
+  };
+}
+async function startApp(){
+  $('#main').innerHTML = '<div id="loading">Loading…</div>';
+  await signIn(); tab='dashboard'; await render();
+}
+async function boot(){
+  $('#dlgClose').onclick = ()=>$('#dlg').close();
+  const framed = (()=>{ try{ return window.self !== window.top; }catch(e){ return true; } })();
+  if(framed) $('#printBtn').style.display='none'; else $('#printBtn').onclick = ()=>window.print();
+  $('#scope').onchange = async (e)=>{ scope = e.target.value; await render(); };
+  $('#outBtn').onclick = async ()=>{ await sb.auth.signOut(); me=null; loginView('in','Signed out.'); };
+  let recovering = false;
+  sb.auth.onAuthStateChange((ev)=>{ if(ev==='PASSWORD_RECOVERY'){ recovering = true; loginView('newpw'); } });
+  const { data } = await sb.auth.getSession();
+  await new Promise(r=>setTimeout(r, 50));
+  if(recovering) return;
+  if(data.session) await startApp(); else loginView('in');
+}
+
+// ------------------------------------------------------------------ nav
+const TABS = [
+  ['dashboard','Dashboard'],['sale','New sale'],['documents','Sales documents'],['parties','Customers & vendors'],
+  ['purchases','Bills & expenses'],['vouchers','Vouchers & journals'],['recurring','Recurring entries'],['accounts','Chart of accounts'],['ledger','Ledger'],
+  ['assets','Fixed assets'],['bankrec','Bank reconciliation'],['reports','Reports'],['yearend','Year-end close'],['approvals','Approvals'],['members','Memberships'],['trainers','Trainers & commission'],
+  ['transfer','Branch transfer'],['cash','Cash close'],['settings','Settings'],['audit','Audit trail'],
+];
+function renderNav(){
+  $('#nav').innerHTML = TABS.map(([k,l])=>`<button data-tab="${k}" class="${k===tab?'on':''}">${l}</button>`).join('');
+  $('#nav').querySelectorAll('button').forEach(b=>b.onclick=async()=>{ tab=b.dataset.tab; await render(); });
+}
+async function render(){
+  if(tab!=='settings' && window.__wasSettings) await loadBranding();
+  window.__wasSettings = tab==='settings';
+  renderNav();
+  const view = VIEWS[tab]; const main = $('#main');
+  try{ main.innerHTML = await view(); bind[tab] && await bind[tab](); }
+  catch(e){ main.innerHTML = `<div class="card"><h2>Something went wrong</h2><p>${esc(cleanErr(e))}</p></div>`; console.error(e); }
+}
+const VIEWS = {}, bind = {};
+
+// ------------------------------------------------------------------ dashboard
+VIEWS.dashboard = async ()=>{
+  const rows = await q(`select * from branch_dashboard_v order by code`);
+  const shown = scope==='all' ? rows : rows.filter(r=>r.branch_id===scope);
+  const sum = (k)=>shown.reduce((a,r)=>a+Number(r[k]||0),0);
+  const exp = await q(`select * from expiring_memberships() where ($1::text is null or branch_code=$1)`, [scope==='all'?null:branches.find(b=>b.id===scope)?.code]);
+  return `
+  <div class="note">You are signed in as <b>${esc(me.name)}</b>. ${me.wide?'You see every branch; pick one at the top or keep "All branches".':'This login only sees its own branch.'}</div>
+  <div class="card"><h2>This month ${scope==='all'?'· all branches':''}</h2>
+   <div class="grid">
+    <div class="kpi"><span>Income</span><b>${aed(sum('revenue_fils'))}</b></div>
+    <div class="kpi"><span>Expenses</span><b>${aed(sum('expense_fils'))}</b></div>
+    <div class="kpi"><span>Profit</span><b style="color:${sum('net_profit_fils')<0?'var(--bad)':'var(--good)'}">${aed(sum('net_profit_fils'))}</b></div>
+    <div class="kpi"><span>Active members</span><b>${sum('active_members')}</b></div>
+    <div class="kpi"><span>PT revenue</span><b>${aed(sum('pt_revenue_fils'))}</b></div>
+    <div class="kpi"><span>Expiring in 14 days</span><b>${sum('expiring_14d')}</b></div>
+   </div></div>
+  <div class="card"><h2>By branch</h2><table><tr><th>Branch</th><th class="n">Income</th><th class="n">Expenses</th><th class="n">Profit</th><th class="n">Active members</th><th class="n">PT revenue</th></tr>
+   ${shown.map(r=>`<tr><td>${esc(r.code)} · ${esc(r.name)}</td><td class="n">${aed(r.revenue_fils)}</td><td class="n">${aed(r.expense_fils)}</td><td class="n">${aed(r.net_profit_fils)}</td><td class="n">${r.active_members}</td><td class="n">${aed(r.pt_revenue_fils)}</td></tr>`).join('')}
+  </table></div>
+  <div class="card"><h2>Memberships ending in the next 14 days</h2>${exp.length?`<table><tr><th>Branch</th><th>Member</th><th>Phone</th><th>Membership</th><th>Ends</th><th class="n">Days left</th></tr>${exp.map(r=>`<tr><td>${esc(r.branch_code)}</td><td>${esc(r.member)}</td><td>${esc(r.phone)}</td><td>${esc(r.membership)}</td><td>${dshow(r.end_date)}</td><td class="n">${r.days_left}</td></tr>`).join('')}</table>`:'<p class="muted">None.</p>'}</div>`;
+};
+
+// ------------------------------------------------------------------ new sale
+let saleLines = [];
+VIEWS.sale = async ()=>{
+  const b = workBranch();
+  const bOpts = (await q(`select id, code, name from branches where can_write_branch(id) order by code`));
+  if(!bOpts.length) return `<div class="card"><h2>New sale</h2><p>This login can only view.</p></div>`;
+  const br = bOpts.find(x=>x.id===b) ? b : bOpts[0].id;
+  const s = await q1(`select * from company_settings`);
+  if(!saleLines.length) saleLines=[{}];
+  return `<div class="card"><h2>New quotation, invoice or receipt</h2>
+   <div class="row">
+    <label class="f">Document<select id="s_type"><option value="receipt">Receipt (paid now)</option><option value="invoice">Tax invoice (pay later)</option><option value="quotation">Quotation</option></select></label>
+    <label class="f">Branch<select id="s_branch">${bOpts.map(x=>`<option value="${x.id}" ${x.id===br?'selected':''}>${esc(x.code)} · ${esc(x.name)}</option>`).join('')}</select></label>
+    <label class="f">Date<input type="date" id="s_date" value="${today()}"></label>
+    <label class="f">Member<select id="s_cust"></select></label>
+    <label class="f">Name if walk-in<input id="s_party" placeholder="Walk-in"></label>
+   </div>
+   <div class="row" style="margin-top:12px">
+    <label class="chk"><input type="checkbox" id="s_vat" ${s.vat_registered?'checked':''}> VAT applicable</label>
+    <label class="chk"><input type="checkbox" id="s_incl" ${s.default_vat_inclusive?'checked':''}> Prices include VAT</label>
+    <label class="f" id="s_cash_w">Paid into<select id="s_cash"></select></label>
+    <label class="f" id="s_method_w">Method<select id="s_method"><option>cash</option><option>card</option><option value="bank_transfer">bank transfer</option><option>online</option></select></label>
+    <label class="f">Discount %<input type="number" id="s_disc" value="0" min="0" max="100" step="1" style="width:90px"></label>
+   </div>
+   <h3>Lines</h3>
+   <table class="lines"><tr><th style="width:24%">Membership / item</th><th>Description</th><th style="width:12%">Start</th><th style="width:12%">End</th><th style="width:15%">Trainer</th><th style="width:11%" class="n">Price</th><th></th></tr><tbody id="s_lines"></tbody></table>
+   <div class="row" style="margin-top:10px"><button class="btn s" id="s_add">+ Add line</button></div>
+   <div id="s_tot" style="margin-top:12px"></div>
+   <div class="row" style="margin-top:14px"><button class="btn" id="s_draft">Save as draft</button><button class="btn p" id="s_post">Save and post</button></div>
+   <p class="muted" style="margin-top:10px">Discount above ${s.front_desk_discount_limit_bp/100}% from a front desk login goes to Approvals instead of posting.</p>
+  </div>`;
+};
+let saleCtx = {};
+bind.sale = async ()=>{
+  if(!$('#s_branch')) return;
+  const loadBranch = async ()=>{
+    const br = $('#s_branch').value;
+    saleCtx.types = await q(`select * from membership_types where branch_id=$1 and active order by price_fils`, [br]);
+    saleCtx.trainers = await q(`select t.id, t.full_name from trainers t join trainer_branches tb on tb.trainer_id=t.id where tb.branch_id=$1 and tb.active and t.active order by 2`, [br]);
+    saleCtx.cash = await q(`select id, name from accounts where is_cash and (branch_id=$1 or branch_id is null) order by code`, [br]);
+    saleCtx.income = await q(`select id, code, name from accounts where type='income' order by code`);
+    const cust = await q(`select id, member_no, name from customers where active order by name`);
+    $('#s_cust').innerHTML = '<option value="">— walk-in —</option>' + cust.map(c=>`<option value="${c.id}">${esc(c.name)} (${esc(c.member_no||'')})</option>`).join('');
+    $('#s_cash').innerHTML = saleCtx.cash.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    drawLines();
+  };
+  const drawLines = ()=>{
+    $('#s_lines').innerHTML = saleLines.map((l,i)=>`<tr>
+      <td><select data-i="${i}" data-k="type"><option value="">Other item…</option>${saleCtx.types.map(t=>`<option value="${t.id}" ${t.id===l.type?'selected':''}>${esc(t.name)} · ${aed(t.price_fils)}</option>`).join('')}</select>
+        ${l.type?'':`<select data-i="${i}" data-k="acc" style="margin-top:4px">${saleCtx.income.map(a=>`<option value="${a.id}" ${a.id===l.acc?'selected':''}>${esc(a.code+' '+a.name)}</option>`).join('')}</select>`}</td>
+      <td><input data-i="${i}" data-k="desc" value="${esc(l.desc||'')}"></td>
+      <td><input type="date" data-i="${i}" data-k="start" value="${esc(l.start||'')}" ${l.type?'':'disabled'}></td>
+      <td><input type="date" data-i="${i}" data-k="end" value="${esc(l.end||'')}" ${l.type?'':'disabled'} title="Fills from the membership type; you can change it"></td>
+      <td><select data-i="${i}" data-k="trainer"><option value="">—</option>${saleCtx.trainers.map(t=>`<option value="${t.id}" ${t.id===l.trainer?'selected':''}>${esc(t.full_name)}</option>`).join('')}</select></td>
+      <td><input data-i="${i}" data-k="price" value="${esc(l.price??'')}" style="text-align:right"></td>
+      <td><button class="btn s" data-del="${i}">✕</button></td></tr>`).join('');
+    $('#s_lines').querySelectorAll('[data-k]').forEach(el=>el.onchange=async()=>{
+      const i=+el.dataset.i, k=el.dataset.k; saleLines[i][k]=el.value;
+      if(k==='type'){ const t=saleCtx.types.find(x=>x.id===el.value);
+        if(t){ saleLines[i].desc=t.name; saleLines[i].price=(t.price_fils/100).toFixed(2); saleLines[i].start=saleLines[i].start||$('#s_date').value; saleLines[i].end=''; }
+      }
+      if((k==='type'||k==='start') && saleLines[i].type && saleLines[i].start){
+        saleLines[i].end = (await q1(`select membership_end_date($1,$2::date)::text e`, [saleLines[i].type, saleLines[i].start])).e;
+      }
+      drawLines();
+    });
+    $('#s_lines').querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{ saleLines.splice(+el.dataset.del,1); if(!saleLines.length) saleLines=[{}]; drawLines(); });
+    drawTotals();
+  };
+  const drawTotals = ()=>{
+    const vat=$('#s_vat').checked, incl=$('#s_incl').checked, disc=+$('#s_disc').value||0;
+    let net=0,v=0; saleLines.forEach(l=>{ const g=Math.round(fils(l.price||0)*(1-disc/100)); if(vat){ if(incl){const n=Math.round(g*10000/10500); net+=n; v+=g-n;} else {net+=g; v+=Math.round(g*0.05);} } else net+=g; });
+    $('#s_tot').innerHTML = `<table style="max-width:340px;margin-left:auto"><tr><td>Net</td><td class="n">${aed(net)}</td></tr><tr><td>VAT ${vat?'5%':'(not applied)'}</td><td class="n">${aed(v)}</td></tr><tr class="total"><td>Total AED</td><td class="n">${aed(net+v)}</td></tr></table><p class="muted" style="text-align:right">Preview; the database calculates the final figures.</p>`;
+  };
+  const typeChange = ()=>{ const r=$('#s_type').value==='receipt'; $('#s_cash_w').style.display=r?'':'none'; $('#s_method_w').style.display=r?'':'none'; };
+  $('#s_type').onchange = typeChange; typeChange();
+  ['#s_vat','#s_incl','#s_disc'].forEach(s=>$(s).onchange=drawTotals);
+  $('#s_branch').onchange = ()=>{ saleLines=[{}]; loadBranch(); };
+  $('#s_add').onclick = ()=>{ saleLines.push({}); drawLines(); };
+  const save = async (post)=>{
+    const type=$('#s_type').value, br=$('#s_branch').value, disc=+$('#s_disc').value||0;
+    const cust=$('#s_cust').value||null;
+    const party = cust ? $('#s_cust').selectedOptions[0].textContent.replace(/ \(.*\)$/,'') : ($('#s_party').value||'Walk-in');
+    const lines = saleLines.filter(l=>fils(l.price)>0);
+    if(!lines.length) throw new Error('Add at least one line with a price.');
+    const doc = await q1(`insert into documents (branch_id,doc_type,doc_date,customer_id,party_name,vat_applicable,vat_inclusive,cash_account_id,payment_method,discount_bp)
+       values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10) returning id`,
+      [br,type,$('#s_date').value,cust,party,$('#s_vat').checked,$('#s_incl').checked, type==='receipt'?$('#s_cash').value:null, type==='receipt'?$('#s_method').value:null, Math.round(disc*100)]);
+    let n=1;
+    for(const l of lines){
+      const price=fils(l.price), d=Math.round(price*disc/100);
+      await q(`insert into document_lines (document_id,line_no,description,unit_price_fils,discount_fils,membership_type_id,membership_start,membership_end,trainer_id,account_id,vat_code)
+        values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11)`,
+        [doc.id,n++,l.desc||'',price,d,l.type||null,l.type?(l.start||null):null,l.type?(l.end||null):null,l.trainer||null,l.type?null:(l.acc||saleCtx.income[0]?.id),
+         l.type ? (saleCtx.types.find(t=>t.id===l.type)?.vat_code||'S') : 'S']);
+    }
+    if(!post) return 'Saved as draft.';
+    const r = await q1(`select post_document($1) r`, [doc.id]);
+    if(r.r==='pending_approval') return 'Discount is above the front desk limit: sent to Approvals.';
+    await showDoc(doc.id);
+    const num = (await q1(`select number from documents where id=$1`, [doc.id])).number;
+    return (type==='quotation' ? 'Quotation ' : 'Posted ') + num + '.';
+  };
+  const go = async (post)=>{ try{ const m = await save(post); saleLines=[{}]; toast(m,'ok'); tab = 'documents'; await render(); }catch(e){ toast(cleanErr(e),'err'); } };
+  $('#s_draft').onclick = ()=>go(false); $('#s_post').onclick = ()=>go(true);
+  await loadBranch();
+};
+
+// ------------------------------------------------------------------ documents
+let docFilter = 'all';
+VIEWS.documents = async ()=>{
+  const rows = await q(`select d.id, d.number, d.doc_type, d.doc_date, d.status, d.party_name, d.total_fils, d.vat_fils, b.code,
+      q.number qn, (select string_agg(p.number, ', ') from allocations a join documents p on p.id=a.payment_doc_id where a.target_doc_id=d.id and p.status='posted') paid_by,
+      (select string_agg(t.number, ', ') from allocations a join documents t on t.id=a.target_doc_id where a.payment_doc_id=d.id) pays,
+      (select string_agg(i.number, ', ') from documents i where i.quotation_id=d.id) inv_from_q,
+      case when d.doc_type='invoice' and d.status='posted' then doc_outstanding(d.id) end outstanding,
+      can_write_branch(d.branch_id) w, is_branch_manager(d.branch_id) m
+    from documents d join branches b on b.id=d.branch_id left join documents q on q.id=d.quotation_id
+    where ($1::uuid is null or d.branch_id=$1 or d.counter_branch_id=$1) and ($2='all' or d.doc_type::text=$2)
+    order by d.created_at desc limit 200`, [scope==='all'?null:scope, docFilter]);
+  const types=['all','quotation','invoice','receipt','credit_note','bill','payment','debit_note','journal','branch_transfer'];
+  return `<div class="card"><h2>Documents</h2>
+   <div class="row" style="margin-bottom:10px">${types.map(t=>`<button class="btn s ${t===docFilter?'p':''}" data-f="${t}">${t.replace('_',' ')}</button>`).join('')}</div>
+   <table><tr><th>No.</th><th>Branch</th><th>Type</th><th>Date</th><th>Party</th><th>Linked</th><th class="n">Total</th><th>Status</th><th></th></tr>
+   ${rows.map(r=>`<tr><td>${esc(r.number||'(draft)')}</td><td>${esc(r.code)}</td><td>${esc(r.doc_type.replace('_',' '))}</td><td>${dshow(r.doc_date)}</td><td>${esc(r.party_name)}</td>
+     <td class="muted" style="font-size:12px">${[r.qn&&('from '+r.qn), r.inv_from_q&&('→ '+r.inv_from_q), r.paid_by&&('paid by '+r.paid_by), r.pays&&('pays '+r.pays)].filter(Boolean).map(esc).join('<br>')}</td>
+     <td class="n">${aed(r.total_fils)}${r.outstanding>0?`<div class="muted" style="font-size:12px">due ${aed(r.outstanding)}</div>`:''}</td>
+     <td>${pill(r.status)}</td>
+     <td style="white-space:nowrap">
+       <button class="btn s" data-view="${r.id}">View</button>
+       ${r.status==='draft'&&r.w?`<button class="btn s p" data-post="${r.id}">Post</button>`:''}
+       ${r.doc_type==='quotation'&&r.status==='posted'&&r.w?`<button class="btn s" data-conv="${r.id}">To invoice</button>`:''}
+       ${r.doc_type==='invoice'&&r.status==='posted'&&r.outstanding>0&&r.w?`<button class="btn s" data-pay="${r.id}">Receive payment</button>`:''}
+       ${['invoice','receipt'].includes(r.doc_type)&&r.status==='posted'&&r.w?`<button class="btn s" data-cn="${r.id}">Refund</button>`:''}
+       ${r.status==='posted'&&r.m&&r.doc_type!=='quotation'?`<button class="btn s" data-void="${r.id}">Void</button>`:''}
+     </td></tr>`).join('')}
+   </table>${rows.length?'':'<p class="muted">No documents.</p>'}</div>`;
+};
+bind.documents = async ()=>{
+  document.querySelectorAll('[data-f]').forEach(b=>b.onclick=async()=>{ docFilter=b.dataset.f; await render(); });
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showDoc(b.dataset.view));
+  document.querySelectorAll('[data-post]').forEach(b=>b.onclick=()=>act(async()=>(await q1(`select post_document($1) r`,[b.dataset.post])).r, r=>r==='pending_approval'?'Sent to Approvals.':'Posted '+r+'.'));
+  document.querySelectorAll('[data-conv]').forEach(b=>b.onclick=()=>act(async()=>{ const i=(await q1(`select convert_quotation($1) i`,[b.dataset.conv])).i; return (await q1(`select post_document($1) r`,[i])).r; }, r=>'Invoice '+r+' created from the quotation.'));
+  document.querySelectorAll('[data-pay]').forEach(b=>b.onclick=()=>receivePayment(b.dataset.pay));
+  document.querySelectorAll('[data-cn]').forEach(b=>b.onclick=()=>refund(b.dataset.cn));
+  document.querySelectorAll('[data-void]').forEach(b=>b.onclick=async()=>{ const v=await ask('Void document','A reversal entry will be posted. The document stays on record as void.',[{k:'why',label:'Reason',value:''}]); if(v) act(()=>q(`select void_document($1,$2)`,[b.dataset.void,v.why]),'Voided. A reversal entry was posted.'); });
+};
+async function receivePayment(invId){
+  const inv = await q1(`select d.*, doc_outstanding(d.id) due from documents d where id=$1`, [invId]);
+  const cash = await q(`select id, name from accounts where is_cash and branch_id=$1 order by code`, [inv.branch_id]);
+  const v = await ask('Receive payment', `${inv.number} · ${inv.party_name} · due AED ${aed(inv.due)}`,
+    [{k:'amt',label:'Amount AED',value:(inv.due/100).toFixed(2)},{k:'acc',label:'Paid into',options:cash.map(c=>[c.id,c.name])},{k:'method',label:'Method',options:[['cash','cash'],['card','card'],['bank_transfer','bank transfer'],['online','online']]}]);
+  if(!v) return; const amt = v.amt; const acc = {id:v.acc}; const method = v.method;
+  await act(async()=>{
+    const r = await q1(`insert into documents (branch_id,doc_type,customer_id,party_name,cash_account_id,doc_date,payment_method) values ($1,'receipt',$2,$3,$4,$5,$6) returning id`, [inv.branch_id, inv.customer_id, inv.party_name, acc.id, today(), method]);
+    await q(`insert into allocations (payment_doc_id,target_doc_id,amount_fils) values ($1,$2,$3)`, [r.id, invId, fils(amt)]);
+    const p = await q1(`select post_document($1) r`, [r.id]); await showDoc(r.id); return p.r;
+  }, r=>'Receipt '+r+' posted against the invoice.');
+}
+async function refund(docId){
+  const d = await q1(`select * from documents where id=$1`, [docId]);
+  if(!await ask('Refund', `Issue a credit note for the full amount of ${d.number}? A front desk login needs a manager's approval. Trainer commission on it is clawed back.`)) return;
+  await act(async()=>{
+    const c = await q1(`insert into documents (branch_id,doc_type,customer_id,party_name,against_doc_id,doc_date,vat_applicable,vat_inclusive) values ($1,'credit_note',$2,$3,$4,$5,$6,$7) returning id`,
+      [d.branch_id, d.customer_id, d.party_name, d.id, today(), d.vat_applicable, d.vat_inclusive]);
+    await q(`insert into document_lines (document_id,line_no,description,qty,unit_price_fils,discount_fils,vat_code,vat_rate_bp,account_id,membership_type_id,trainer_id)
+             select $1,line_no,'Refund: '||description,qty,unit_price_fils,discount_fils,vat_code,vat_rate_bp,coalesce(account_id,(select income_account_id from membership_types where id=membership_type_id)),membership_type_id,trainer_id from document_lines where document_id=$2`, [c.id, d.id]);
+    return (await q1(`select post_document($1) r`, [c.id])).r;
+  }, r=>r==='pending_approval'?'Refund sent to Approvals.':'Credit note '+r+' posted; trainer commission will be clawed back.');
+}
+async function showDoc(id){
+  const d = await q1(`select d.*, b.name bname, b.address baddr, b.phone bphone, coalesce(b.trn, s.trn) trn, s.company_name, s.company_name_ar, s.logo_data, s.address caddr, s.phone cphone, s.email cemail, s.website cweb, s.footer_note, a.name cash_name,
+      q.number qn, c.member_no from documents d join branches b on b.id=d.branch_id cross join company_settings s
+      left join accounts a on a.id=d.cash_account_id left join documents q on q.id=d.quotation_id left join customers c on c.id=d.customer_id where d.id=$1`, [id]);
+  const lines = await q(`select l.*, t.name tname, tr.full_name trainer from document_lines l left join membership_types t on t.id=l.membership_type_id left join trainers tr on tr.id=l.trainer_id where document_id=$1 order by line_no`, [id]);
+  const allocs = await q(`select t.number, a.amount_fils from allocations a join documents t on t.id=a.target_doc_id where a.payment_doc_id=$1`, [id]);
+  const title = {receipt: d.vat_fils>0?'Receipt · Simplified tax invoice':'Receipt', invoice: d.vat_applicable?'Tax invoice':'Invoice', quotation:'Quotation', credit_note:'Tax credit note', bill:'Vendor bill', branch_transfer:'Branch transfer', journal:'Journal voucher', payment:'Payment voucher', debit_note:'Debit note (vendor return)'}[d.doc_type];
+  const accMap = Object.fromEntries((await q(`select id, code, name from accounts`)).map(a=>[a.id, a.code+' '+a.name]));
+  const posting = d.posted_entry_id ? await q(`select l.debit_fils, l.credit_fils, l.memo, a.code, a.name, b.code bcode from journal_lines l join accounts a on a.id=l.account_id join branches b on b.id=l.branch_id where l.entry_id=$1 order by l.id`, [d.posted_entry_id]) : [];
+  const isJv = d.doc_type==='journal';
+  $('#dlgBody').innerHTML = `<div class="doc">
+   <div class="hd"><div>${d.logo_data?`<img class="logo" src="${esc(d.logo_data)}" alt="">`:''}<h2>${esc(d.company_name)}</h2>${d.company_name_ar?`<div dir="rtl" style="text-align:left">${esc(d.company_name_ar)}</div>`:''}
+     <div class="muted">${[d.caddr,d.cphone,d.cemail,d.cweb].filter(Boolean).map(esc).join(' · ')}</div>
+     <div>${esc(d.bname)} branch · ${esc(d.baddr)} · ${esc(d.bphone)}</div>${d.vat_applicable&&d.trn?`<div>TRN ${esc(d.trn)}</div>`:''}</div>
+   <div style="text-align:right"><b style="font-size:15px">${esc(title)}</b><div>${esc(d.number||'DRAFT')}</div><div>${dshow(d.doc_date)}</div>${d.qn?`<div class="muted">From quotation ${esc(d.qn)}</div>`:''}</div></div>
+   <div style="margin-bottom:12px"><b>${esc(d.party_name)}</b>${d.member_no?` · Member ${esc(d.member_no)}`:''}</div>
+   ${d.notes&&d.doc_type!=='branch_transfer'?`<p>${esc(d.notes)}</p>`:''}
+   ${isJv?`<table><tr><th>Account</th><th>Description</th><th class="n">Debit</th><th class="n">Credit</th></tr>${lines.map(l=>`<tr><td>${esc(accMap[l.account_id]||'')}</td><td>${esc(l.description)}</td><td class="n">${aed(l.debit_fils)}</td><td class="n">${aed(l.credit_fils)}</td></tr>`).join('')}<tr class="total"><td colspan="2">Total</td><td class="n">${aed(lines.reduce((a,l)=>a+Number(l.debit_fils),0))}</td><td class="n">${aed(lines.reduce((a,l)=>a+Number(l.credit_fils),0))}</td></tr></table>`:`
+   <table><tr><th>Description</th><th class="n">Net</th><th class="n">VAT</th><th class="n">Total</th></tr>
+   ${lines.map(l=>`<tr><td>${esc(l.description)}${['bill','payment','debit_note'].includes(d.doc_type)&&l.account_id?`<div class="muted">${esc(accMap[l.account_id]||'')}</div>`:''}${l.membership_start?`<div class="mem">Membership: <b>${esc(l.tname||'')}</b> · ${dshow(l.membership_start)} to ${dshow(l.membership_end)}</div>`:''}${l.trainer?`<div class="muted">Trainer: ${esc(l.trainer)}</div>`:''}</td>
+     <td class="n">${aed(l.net_fils)}</td><td class="n">${aed(l.vat_fils)}</td><td class="n">${aed(Number(l.net_fils)+Number(l.vat_fils))}</td></tr>`).join('')}
+   ${allocs.map(a=>`<tr><td>Payment against ${esc(a.number)}</td><td class="n">${aed(a.amount_fils)}</td><td class="n">0.00</td><td class="n">${aed(a.amount_fils)}</td></tr>`).join('')}
+   <tr class="total"><td>Total AED ${d.vat_applicable?(d.vat_inclusive?'(VAT inclusive)':'(VAT exclusive)'):'(VAT not applicable)'}</td><td class="n">${aed(d.net_fils)}</td><td class="n">${aed(d.vat_fils)}</td><td class="n">${aed(d.total_fils)}</td></tr></table>`}
+   ${d.cash_name?`<p>Received into: ${esc(d.cash_name)}${d.payment_method?' · '+esc(d.payment_method.replace('_',' ')):''}</p>`:''}
+   ${d.footer_note?`<p class="muted" style="border-top:1px solid var(--line);padding-top:8px;margin-top:14px">${esc(d.footer_note)}</p>`:''}
+   <p class="muted">Status: ${esc(d.status)}</p>
+   ${posting.length?`<details style="margin-top:8px"><summary class="muted">Accounting entry</summary><table style="margin-top:6px"><tr><th>Branch</th><th>Account</th><th>Memo</th><th class="n">Debit</th><th class="n">Credit</th></tr>${posting.map(p=>`<tr><td>${esc(p.bcode)}</td><td>${esc(p.code+' '+p.name)}</td><td>${esc(p.memo)}</td><td class="n">${aed(p.debit_fils)}</td><td class="n">${aed(p.credit_fils)}</td></tr>`).join('')}</table></details>`:''}</div>`;
+  $('#dlg').showModal();
+}
+
+// ------------------------------------------------------------------ approvals
+VIEWS.approvals = async ()=>{
+  const rows = await q(`select r.*, d.number, d.doc_type, d.party_name, d.total_fils, d.discount_bp, b.code, p.full_name requester, is_branch_manager(d.branch_id) can
+      from approval_requests r join documents d on d.id=r.document_id join branches b on b.id=d.branch_id left join profiles p on p.id=r.requested_by
+      where ($1::uuid is null or d.branch_id=$1) order by r.created_at desc`, [scope==='all'?null:scope]);
+  return `<div class="card"><h2>Approvals</h2><p class="muted">Front desk discounts above the limit and all refunds wait here for a branch manager or the Owner.</p>
+   <table><tr><th>Branch</th><th>Kind</th><th>Document</th><th>Party</th><th class="n">Total</th><th>Requested by</th><th>Status</th><th></th></tr>
+   ${rows.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.kind)}${r.kind==='discount'?' '+(r.discount_bp/100)+'%':''}</td><td>${esc(r.number||r.doc_type)}</td><td>${esc(r.party_name)}</td><td class="n">${aed(r.total_fils)}</td><td>${esc(r.requester||'')}</td><td>${pill(r.status)}</td>
+    <td>${r.status==='pending'&&r.can?`<button class="btn s p" data-ok="${r.id}">Approve</button> <button class="btn s" data-no="${r.id}">Reject</button>`:r.status==='pending'?'<span class="muted">Needs a manager</span>':''}</td></tr>`).join('')}
+   </table>${rows.length?'':'<p class="muted">Nothing waiting.</p>'}</div>`;
+};
+bind.approvals = async ()=>{
+  document.querySelectorAll('[data-ok]').forEach(b=>b.onclick=()=>act(()=>q(`select decide_approval($1,true)`,[b.dataset.ok]),'Approved and posted.'));
+  document.querySelectorAll('[data-no]').forEach(b=>b.onclick=()=>act(()=>q(`select decide_approval($1,false)`,[b.dataset.no]),'Rejected; the document is back to draft.'));
+};
+
+// ------------------------------------------------------------------ memberships
+VIEWS.members = async ()=>{
+  const rows = await q(`select m.*, c.name, c.member_no, t.name tname, b.code, is_branch_manager(m.branch_id) can,
+       (select coalesce(sum(days),0) from membership_freezes f where f.membership_id=m.id) frozen
+     from memberships m join customers c on c.id=m.customer_id join membership_types t on t.id=m.membership_type_id join branches b on b.id=m.branch_id
+     where ($1::uuid is null or m.branch_id=$1) order by m.end_date`, [scope==='all'?null:scope]);
+  const types = await q(`select t.*, b.code, a.name acc, s.spread_min_months, s.default_recognition from membership_types t join branches b on b.id=t.branch_id join accounts a on a.id=t.income_account_id cross join company_settings s where ($1::uuid is null or t.branch_id=$1) order by b.code, t.price_fils`, [scope==='all'?null:scope]);
+  return `<div class="card"><h2>Memberships</h2>
+   <table><tr><th>Branch</th><th>Member</th><th>Type</th><th>Start</th><th>End</th><th class="n">Frozen days</th><th>Status</th><th></th></tr>
+   ${rows.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.name)} <span class="muted">${esc(r.member_no||'')}</span></td><td>${esc(r.tname)}</td><td>${dshow(r.start_date)}</td><td>${dshow(r.end_date)}</td><td class="n">${r.frozen}</td><td>${pill(r.status)}</td>
+    <td>${r.can&&r.status==='active'?`<button class="btn s" data-frz="${r.id}">Freeze</button>`:''}</td></tr>`).join('')}</table></div>
+  <div class="card"><h2>Membership types</h2><table><tr><th>Branch</th><th>Name</th><th>Duration</th><th class="n">Price</th><th>VAT</th><th>Income account</th><th>Income counted</th></tr>
+   ${types.map(t=>`<tr><td>${esc(t.code)}</td><td>${esc(t.name)}</td><td>${t.duration_months?t.duration_months+' months':''}${t.duration_days?t.duration_days+' day(s)':''}${t.sessions?' · '+t.sessions+' sessions':''}</td><td class="n">${aed(t.price_fils)}</td><td>${esc(t.vat_code)}</td><td>${esc(t.acc)}</td>
+    <td>${(t.recognition||(t.duration_months>=t.spread_min_months?t.default_recognition:'when_paid'))==='spread'?'Spread over membership':'When paid'}</td></tr>`).join('')}</table></div>`;
+};
+bind.members = async ()=>{
+  document.querySelectorAll('[data-frz]').forEach(b=>b.onclick=async()=>{ const v=await ask('Freeze membership','Starts today. The end date moves by the same number of days.',[{k:'days',label:'Days',value:'14'}]); if(!v) return;
+    act(()=>q(`insert into membership_freezes (membership_id, from_date, to_date) values ($1, current_date, current_date + ($2::int - 1))`,[b.dataset.frz, v.days]), 'Frozen; the end date moved.'); });
+};
+
+// ------------------------------------------------------------------ trainers & commission
+let comm = {branch:null, month:month1()};
+VIEWS.trainers = async ()=>{
+  const tr = await q(`select t.*, (select string_agg(b.code||' ('||coalesce(p.name,'no plan')||')', ', ' order by b.code) from trainer_branches tb join branches b on b.id=tb.branch_id left join commission_plans p on p.id=tb.plan_id where tb.trainer_id=t.id and tb.active) br from trainers t order by full_name`);
+  const plans = await q(`select p.*, b.code from commission_plans p join branches b on b.id=p.branch_id where ($1::uuid is null or p.branch_id=$1) order by b.code`, [scope==='all'?null:scope]);
+  const br = await q(`select * from commission_brackets where plan_id = any($1::uuid[]) order by from_fils`, [plans.map(p=>p.id)]);
+  comm.branch = comm.branch && branches.some(b=>b.id===comm.branch) ? comm.branch : workBranch();
+  const run = await q1(`select * from commission_runs where branch_id=$1 and period=$2`, [comm.branch, comm.month]);
+  const lines = run ? await q(`select l.*, t.full_name, p.rule from commission_run_lines l join trainers t on t.id=l.trainer_id left join commission_plans p on p.id=l.plan_id where run_id=$1 order by 2`, [run.id]) : [];
+  const mgr = (await q1(`select is_branch_manager($1) m`, [comm.branch])).m;
+  return `<div class="card"><h2>Trainers</h2>
+   <table><tr><th>Name</th><th>Phone</th><th>Start date</th><th>Branches (plan)</th><th>Status</th></tr>
+   ${tr.map(t=>`<tr><td>${esc(t.full_name)}</td><td>${esc(t.phone||'')}</td><td>${dshow(t.start_date)}</td><td>${esc(t.br||'not assigned')}</td><td>${t.active?'active':'inactive'}</td></tr>`).join('')}</table>
+   <h3>Add a trainer and assign to a branch</h3>
+   <div class="row"><label class="f">Name<input id="t_name"></label><label class="f">Phone<input id="t_phone"></label><label class="f">Start date<input type="date" id="t_start" value="${today()}"></label>
+    <label class="f">Branch<select id="t_branch">${branchOptions(workBranch())}</select></label><button class="btn p" id="t_add">Add trainer</button></div>
+   <h3>Assign an existing trainer to another branch</h3>
+   <div class="row"><label class="f">Trainer<select id="a_tr">${tr.map(t=>`<option value="${t.id}">${esc(t.full_name)}</option>`).join('')}</select></label><label class="f">Branch<select id="a_branch">${branchOptions(workBranch())}</select></label><button class="btn" id="a_add">Assign</button></div>
+  </div>
+  <div class="card"><h2>Commission plans</h2>
+   ${plans.map(p=>`<div style="margin-bottom:14px"><b>${esc(p.code)} · ${esc(p.name)}</b>
+     <div class="row" style="margin:6px 0"><label class="f">Rule<select data-rule="${p.id}" ${me.isOwner?'':'disabled'}><option value="progressive" ${p.rule==='progressive'?'selected':''}>Progressive (each slice at its rate)</option><option value="flat_tier" ${p.rule==='flat_tier'?'selected':''}>Flat-tier (top rate on all revenue)</option></select></label>
+     <label class="f">Based on<select data-base="${p.id}" ${me.isOwner?'':'disabled'}><option value="received" ${p.base==='received'?'selected':''}>Money received (refunds clawed back)</option><option value="delivered" ${p.base==='delivered'?'selected':''}>Sessions delivered</option></select></label></div>
+     <table style="max-width:520px"><tr><th>From AED</th><th>To AED</th><th class="n">Rate %</th></tr>${br.filter(x=>x.plan_id===p.id).map(x=>`<tr><td>${aed(x.from_fils)}</td><td>${x.to_fils==null?'and above':aed(x.to_fils)}</td><td class="n">${(x.rate_bp/100).toFixed(2)}</td></tr>`).join('')}</table>
+     ${me.isOwner?`<div class="row" style="margin-top:6px"><label class="f">Brackets (from-to:rate, …)<input data-br="${p.id}" style="width:340px" value="${esc(br.filter(x=>x.plan_id===p.id).map(x=>`${x.from_fils/100}-${x.to_fils==null?'':x.to_fils/100}:${x.rate_bp/100}`).join(', '))}"></label><button class="btn s" data-brsave="${p.id}">Save brackets</button></div>`:''}
+     </div>`).join('')}
+   <div class="row"><label class="f">Try: monthly PT revenue AED<input id="c_try" value="12000"></label><div id="c_tryout" class="muted"></div></div>
+  </div>
+  <div class="card"><h2>Monthly commission run</h2>
+   <div class="row"><label class="f">Branch<select id="c_branch">${branchOptions(comm.branch)}</select></label><label class="f">Month<input type="month" id="c_month" value="${comm.month.slice(0,7)}"></label>
+    ${mgr?`<button class="btn" id="c_build" ${run&&run.status==='posted'?'disabled':''}>Calculate</button>${run&&run.status!=='posted'?`<button class="btn p" id="c_post">Approve and post</button>`:''}`:'<span class="muted">Branch managers and the Owner run commissions.</span>'}</div>
+   ${run?`<p>Status: ${pill(run.status)}</p><table><tr><th>Trainer</th><th>Rule</th><th class="n">PT revenue (net)</th><th class="n">Refunds clawed back</th><th class="n">Commission</th></tr>
+    ${lines.map(l=>`<tr><td>${esc(l.full_name)}</td><td>${esc(l.rule||'')}</td><td class="n">${aed(l.revenue_fils)}</td><td class="n">${aed(l.clawback_fils)}</td><td class="n"><b>${aed(l.commission_fils)}</b></td></tr>`).join('')}</table>`:'<p class="muted">No run for this month yet. Click Calculate.</p>'}
+  </div>`;
+};
+bind.trainers = async ()=>{
+  $('#t_add').onclick = ()=>act(async()=>{ const t=await q1(`insert into trainers (full_name, phone, start_date) values ($1,$2,$3) returning id`,[$('#t_name').value||'New trainer',$('#t_phone').value,$('#t_start').value]);
+    await q(`insert into trainer_branches values ($1,$2,(select id from commission_plans where branch_id=$2 limit 1),true)`,[t.id,$('#t_branch').value]); }, 'Trainer added and assigned.');
+  $('#a_add').onclick = ()=>act(()=>q(`insert into trainer_branches values ($1,$2,(select id from commission_plans where branch_id=$2 limit 1),true) on conflict (trainer_id,branch_id) do update set active=true`,[$('#a_tr').value,$('#a_branch').value]), 'Assigned.');
+  document.querySelectorAll('[data-rule]').forEach(s=>s.onchange=()=>act(()=>q(`update commission_plans set rule=$2 where id=$1`,[s.dataset.rule,s.value]),'Rule saved.'));
+  document.querySelectorAll('[data-base]').forEach(s=>s.onchange=()=>act(()=>q(`update commission_plans set base=$2 where id=$1`,[s.dataset.base,s.value]),'Saved.'));
+  document.querySelectorAll('[data-brsave]').forEach(b=>b.onclick=()=>act(async()=>{
+    const id=b.dataset.brsave, txt=document.querySelector(`[data-br="${id}"]`).value;
+    const parts = txt.split(',').map(s=>s.trim()).filter(Boolean).map(s=>{ const m=s.match(/^([\d.]+)\s*-\s*([\d.]*)\s*:\s*([\d.]+)$/); if(!m) throw new Error('Write brackets like 0-5000:5, 5000-10000:7, 10000-:10'); return [fils(m[1]), m[2]===''?null:fils(m[2]), Math.round(parseFloat(m[3])*100)]; });
+    await q(`delete from commission_brackets where plan_id=$1`,[id]);
+    for(const p of parts) await q(`insert into commission_brackets values ($1,$2,$3,$4)`,[id,...p]);
+  },'Brackets saved.'));
+  const tryIt = async ()=>{ const v=fils($('#c_try').value); const ps=await q(`select p.name, b.code, p.rule, calc_commission(p.id,$1) c,
+       (select calc_commission(p.id,$1) from (select 1) x) dummy from commission_plans p join branches b on b.id=p.branch_id where ($2::uuid is null or p.branch_id=$2) order by b.code`,[v, scope==='all'?null:scope]);
+    $('#c_tryout').innerHTML = ps.map(p=>`${esc(p.code)} ${esc(p.rule.replace('_','-'))}: <b>AED ${aed(p.c)}</b>`).join(' · '); };
+  $('#c_try').oninput = tryIt; await tryIt();
+  $('#c_branch').onchange = async()=>{ comm.branch=$('#c_branch').value; await render(); };
+  $('#c_month').onchange = async()=>{ comm.month=$('#c_month').value+'-01'; await render(); };
+  if($('#c_build')) $('#c_build').onclick = ()=>act(()=>q(`select build_commission_run($1,$2::date)`,[comm.branch,comm.month]),'Commission calculated. Review, then approve.');
+  if($('#c_post')) $('#c_post').onclick = ()=>act(async()=>{ const r=await q1(`select id from commission_runs where branch_id=$1 and period=$2`,[comm.branch,comm.month]); await q(`select approve_and_post_commission_run($1)`,[r.id]); },'Posted: Dr Trainer commissions, Cr Commissions payable.');
+};
+
+// ------------------------------------------------------------------ transfer
+VIEWS.transfer = async ()=>{
+  if(!me.wide) return `<div class="card"><h2>Branch transfer</h2><p>Only the Owner (or a Finance manager) moves money between branches, because it touches two branches' books. This login sees only its own branch.</p></div>`;
+  const all = await q(`select id, code, name from branches order by code`);
+  return `<div class="card"><h2>Branch transfer</h2><p class="muted">Moves cash or a cost between branches. Each branch stays balanced; in "All branches" the amounts owed between branches cancel out.</p>
+   <div class="row"><label class="f">From branch<select id="x_from">${branchOptions(workBranch())}</select></label><label class="f">From account<select id="x_facc"></select></label>
+   <label class="f">To branch<select id="x_to">${all.map(b=>`<option value="${b.id}" ${b.id!==workBranch()&&!all.__picked?(all.__picked=1,'selected'):''}>${esc(b.code)} · ${esc(b.name)}</option>`).join('')}</select></label><label class="f">To account<select id="x_tacc"></select></label></div>
+   <div class="row" style="margin-top:10px"><label class="f">Amount AED<input id="x_amt" value="1000.00"></label><label class="f">Date<input type="date" id="x_date" value="${today()}"></label><label class="f">Note<input id="x_note" value="Cash float"></label><button class="btn p" id="x_go">Post transfer</button></div>
+   <p class="muted">The database checks that each account belongs to its branch and that the two branches are different.</p></div>`;
+};
+bind.transfer = async ()=>{
+  if(!$('#x_go')) return;
+  const fill = async ()=>{
+    const f = await q(`select id,name from accounts where is_cash and branch_id=$1 order by code`,[$('#x_from').value]);
+    $('#x_facc').innerHTML = f.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+    const t = await q(`select id,name from accounts where (is_cash and branch_id=$1) or (type='expense') order by is_cash desc, code`,[$('#x_to').value]);
+    $('#x_tacc').innerHTML = t.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  };
+  $('#x_from').onchange = fill; $('#x_to').onchange = fill; await fill();
+  $('#x_go').onclick = ()=>act(async()=>{
+    const toAcc = $('#x_tacc').value;
+    if($('#x_from').value===$('#x_to').value) throw new Error('Choose two different branches.');
+    const d = await q1(`insert into documents (branch_id,doc_type,cash_account_id,counter_branch_id,counter_account_id,doc_date,notes) values ($1,'branch_transfer',$2,$3,$4,$5,$6) returning id`,
+      [$('#x_from').value,$('#x_facc').value,$('#x_to').value,toAcc,$('#x_date').value,$('#x_note').value]);
+    await q(`insert into document_lines (document_id,description,debit_fils) values ($1,$2,$3)`,[d.id,$('#x_note').value,fils($('#x_amt').value)]);
+    return (await q1(`select post_document($1) r`,[d.id])).r;
+  }, r=>'Transfer '+r+' posted in both branches.');
+};
+
+// ------------------------------------------------------------------ cash close
+VIEWS.cash = async ()=>{
+  const br = workBranch();
+  const accs = await q(`select id,name from accounts where is_cash and branch_id=$1 order by code`,[br]);
+  const rows = await q(`select c.*, a.name acc, b.code, p.full_name who from cash_closes c join accounts a on a.id=c.account_id join branches b on b.id=c.branch_id left join profiles p on p.id=c.closed_by where ($1::uuid is null or c.branch_id=$1) order by close_date desc`,[scope==='all'?null:scope]);
+  return `<div class="card"><h2>Daily cash close</h2>
+   <div class="row"><label class="f">Branch<select id="k_branch">${branchOptions(br)}</select></label><label class="f">Account<select id="k_acc">${accs.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('')}</select></label>
+   <label class="f">Date<input type="date" id="k_date" value="${today()}"></label><label class="f">Books say<input id="k_exp" disabled></label><label class="f">Counted AED<input id="k_cnt"></label><label class="f">Note<input id="k_note"></label><button class="btn p" id="k_go">Close the day</button></div>
+   <h3>History</h3><table><tr><th>Date</th><th>Branch</th><th>Account</th><th class="n">Expected</th><th class="n">Counted</th><th class="n">Difference</th><th>Closed by</th></tr>
+   ${rows.map(r=>`<tr><td>${dshow(r.close_date)}</td><td>${esc(r.code)}</td><td>${esc(r.acc)}</td><td class="n">${aed(r.expected_fils)}</td><td class="n">${aed(r.counted_fils)}</td><td class="n" style="color:${r.variance_fils<0?'var(--bad)':r.variance_fils>0?'var(--warn)':'var(--good)'}">${aed(r.variance_fils)}</td><td>${esc(r.who||'')}</td></tr>`).join('')}</table></div>`;
+};
+bind.cash = async ()=>{
+  const exp = async ()=>{ const v=(await q1(`select cash_expected($1,$2,$3::date) e`,[$('#k_branch').value,$('#k_acc').value,$('#k_date').value])).e; $('#k_exp').value=aed(v); $('#k_cnt').value ||= (v/100).toFixed(2); return v; };
+  $('#k_branch').onchange = async()=>{ scope = me.wide? scope : scope; const accs=await q(`select id,name from accounts where is_cash and branch_id=$1 order by code`,[$('#k_branch').value]); $('#k_acc').innerHTML=accs.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join(''); $('#k_cnt').value=''; await exp(); };
+  $('#k_acc').onchange = ()=>{ $('#k_cnt').value=''; exp(); }; $('#k_date').onchange = ()=>{ $('#k_cnt').value=''; exp(); };
+  await exp();
+  $('#k_go').onclick = ()=>act(async()=>{ const e=await exp(); await q(`insert into cash_closes (branch_id,close_date,account_id,expected_fils,counted_fils,note) values ($1,$2,$3,$4,$5,$6)`,[$('#k_branch').value,$('#k_date').value,$('#k_acc').value,e,fils($('#k_cnt').value),$('#k_note').value]); },'Day closed.');
+};
+
+// ------------------------------------------------------------------ reports
+let rep = {kind:'pl', from: new Date(new Date().getFullYear(), new Date().getMonth()-1, 1).toISOString().slice(0,10), to: today()};
+VIEWS.reports = async ()=>{
+  const sc = scopeArr();
+  const scopeName = scope==='all' ? 'All branches (combined)' : branches.find(b=>b.id===scope)?.name;
+  let body = '';
+  if(rep.kind==='pl'){
+    const r = await q(`select * from profit_and_loss($1::uuid[],$2::date,$3::date)`,[sc,rep.from,rep.to]);
+    const sec = (s)=>r.filter(x=>x.section===s);
+    const np = r.find(x=>x.section==='Net profit');
+    body = `<table><tr><th>Account</th><th class="n">AED</th></tr><tr><td colspan="2"><b>Income</b></td></tr>${sec('Income').map(x=>`<tr><td>${esc(x.code)} ${esc(x.name)}</td><td class="n">${aed(x.amount_fils)}</td></tr>`).join('')}
+      <tr><td colspan="2"><b>Expenses</b></td></tr>${sec('Expenses').map(x=>`<tr><td>${esc(x.code)} ${esc(x.name)}</td><td class="n">${aed(x.amount_fils)}</td></tr>`).join('')}
+      <tr class="total"><td>Net profit</td><td class="n">${aed(np?.amount_fils||0)}</td></tr></table>`;
+  } else if(rep.kind==='bs'){
+    const r = await q(`select * from balance_sheet($1::uuid[],$2::date)`,[sc,rep.to]);
+    const tot = (s)=>r.filter(x=>x.section===s).reduce((a,x)=>a+Number(x.amount_fils),0);
+    const part = (s)=>r.filter(x=>x.section===s).map(x=>`<tr><td>${esc(x.code)} ${esc(x.name)}</td><td class="n">${aed(x.amount_fils)}</td></tr>`).join('');
+    body = `<table><tr><th>Account</th><th class="n">AED</th></tr><tr><td colspan="2"><b>Assets</b></td></tr>${part('Asset')}<tr class="total"><td>Total assets</td><td class="n">${aed(tot('Asset'))}</td></tr>
+      <tr><td colspan="2"><b>Liabilities</b></td></tr>${part('Liability')}<tr><td colspan="2"><b>Equity</b></td></tr>${part('Equity')}
+      <tr class="total"><td>Total liabilities and equity</td><td class="n">${aed(tot('Liability')+tot('Equity'))}</td></tr></table>
+      <p class="${tot('Asset')===tot('Liability')+tot('Equity')?'':'err'}" style="color:${tot('Asset')===tot('Liability')+tot('Equity')?'var(--good)':'var(--bad)'}">${tot('Asset')===tot('Liability')+tot('Equity')?'✓ Balanced':'✗ Not balanced'}</p>`;
+  } else if(rep.kind==='tb'){
+    const r = await q(`select * from trial_balance($1::uuid[],$2::date)`,[sc,rep.to]);
+    const dr=r.reduce((a,x)=>a+Number(x.debit_fils),0), cr=r.reduce((a,x)=>a+Number(x.credit_fils),0);
+    body = `<table><tr><th>Code</th><th>Account</th><th class="n">Debit</th><th class="n">Credit</th></tr>${r.map(x=>`<tr><td>${esc(x.code)}</td><td>${esc(x.name)}</td><td class="n">${aed(x.debit_fils)}</td><td class="n">${aed(x.credit_fils)}</td></tr>`).join('')}
+      <tr class="total"><td></td><td>Total</td><td class="n">${aed(dr)}</td><td class="n">${aed(cr)}</td></tr></table><p style="color:${dr===cr?'var(--good)':'var(--bad)'}">${dr===cr?'✓ Debits equal credits':'✗ Out of balance'}</p>`;
+  } else if(rep.kind==='cmp'){
+    const r = await q(`select * from branch_comparison($1::date,$2::date)`,[rep.from,rep.to]);
+    body = `<table><tr><th>Month</th><th>Branch</th><th class="n">Income</th><th class="n">Expenses</th><th class="n">Profit</th></tr>${r.map(x=>`<tr><td>${new Date(x.month+'T00:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'})}</td><td>${esc(x.branch_code)} · ${esc(x.branch_name)}</td><td class="n">${aed(x.income_fils)}</td><td class="n">${aed(x.expense_fils)}</td><td class="n">${aed(x.profit_fils)}</td></tr>`).join('')}</table>`;
+  } else if(rep.kind==='inv'){
+    const r = await q(`select s.*, b.code from invoice_status s join branches b on b.id=s.branch_id where ($1::uuid is null or s.branch_id=$1) order by doc_date desc`,[scope==='all'?null:scope]);
+    body = `<table><tr><th>Invoice</th><th>Branch</th><th>Date</th><th>Customer</th><th>From quotation</th><th class="n">Total</th><th class="n">Paid</th><th class="n">Due</th><th>Status</th></tr>${r.map(x=>`<tr><td>${esc(x.number)}</td><td>${esc(x.code)}</td><td>${dshow(x.doc_date)}</td><td>${esc(x.party_name)}</td><td>${esc(x.quotation_number||'')}</td><td class="n">${aed(x.total_fils)}</td><td class="n">${aed(x.paid_fils)}</td><td class="n">${aed(x.outstanding_fils)}</td><td>${pill(x.pay_status)}</td></tr>`).join('')}</table>`;
+  } else if(rep.kind==='vat'){
+    const r = await q1(`select coalesce(sum(case when a.system_key='vat_output' then l.credit_fils-l.debit_fils end),0) outv, coalesce(sum(case when a.system_key='vat_input' then l.debit_fils-l.credit_fils end),0) inv
+      from journal_lines l join journal_entries e on e.id=l.entry_id join accounts a on a.id=l.account_id where e.entry_date between $1 and $2 and ($3::uuid[] is null or l.branch_id=any($3))`,[rep.from,rep.to,sc]);
+    body = `<p class="muted">UAE VAT is filed once for the company, so use "All branches" for the return. Per-branch figures are for checking.</p><table style="max-width:420px"><tr><td>Output VAT (on sales)</td><td class="n">${aed(r.outv)}</td></tr><tr><td>Input VAT (on purchases)</td><td class="n">${aed(r.inv)}</td></tr><tr class="total"><td>VAT payable</td><td class="n">${aed(r.outv-r.inv)}</td></tr></table>`;
+  } else if(rep.kind==='ar' || rep.kind==='ap'){
+    const ar = rep.kind==='ar';
+    const r = await q(`select d.id, d.number, d.doc_date, coalesce(d.due_date, d.doc_date) due_on, d.party_name, d.total_fils, b.code, doc_outstanding(d.id) due,
+        ($1::date - coalesce(d.due_date, d.doc_date)) age
+      from documents d join branches b on b.id=d.branch_id where d.doc_type=$2::doc_type and d.status='posted' and d.doc_date <= $1 and ($3::uuid is null or d.branch_id=$3)
+      order by d.party_name, d.doc_date`, [rep.to, ar?'invoice':'bill', scope==='all'?null:scope]);
+    const open = r.filter(x=>Number(x.due)>0);
+    const bk = (a)=>a<=0?0:a<=30?1:a<=60?2:a<=90?3:4; const heads=['Not yet due','1–30 days','31–60 days','61–90 days','Over 90 days'];
+    const tot=[0,0,0,0,0]; open.forEach(x=>tot[bk(x.age)]+=Number(x.due));
+    body = `<p class="muted">${ar?'Money customers still owe us':'Money we still owe vendors'}, by how many days past the due date, as of ${dshow(rep.to)}.</p>
+      <table><tr><th>${ar?'Invoice':'Bill'}</th><th>Branch</th><th>${ar?'Customer':'Vendor'}</th><th>Date</th><th>Due</th>${heads.map(h=>`<th class="n">${h}</th>`).join('')}</tr>
+      ${open.map(x=>`<tr><td>${esc(x.number)}</td><td>${esc(x.code)}</td><td>${esc(x.party_name)}</td><td>${dshow(x.doc_date)}</td><td>${dshow(x.due_on)}</td>${heads.map((h,i)=>`<td class="n">${bk(x.age)===i?aed(x.due):''}</td>`).join('')}</tr>`).join('')}
+      <tr class="total"><td colspan="5">Total ${aed(tot.reduce((a,b)=>a+b,0))}</td>${tot.map(t=>`<td class="n">${aed(t)}</td>`).join('')}</tr></table>${open.length?'':'<p class="muted">Nothing outstanding.</p>'}`;
+  }
+  const canSpread = me.wide || (await q1(`select is_branch_manager($1) m`,[workBranch()])).m;
+  return `<div class="card"><h2>Reports · ${esc(scopeName)}</h2>
+   <div class="row" style="margin-bottom:12px">${[['pl','Profit and loss'],['bs','Balance sheet'],['tb','Trial balance'],['cmp','Branch comparison'],['inv','Invoices'],['ar','Receivables aging'],['ap','Payables aging'],['vat','VAT']].map(([k,l])=>`<button class="btn s ${k===rep.kind?'p':''}" data-rep="${k}">${l}</button>`).join('')}</div>
+   <div class="row" style="margin-bottom:12px">${['pl','cmp','vat'].includes(rep.kind)?`<label class="f">From<input type="date" id="r_from" value="${rep.from}"></label>`:''}<label class="f">${['pl','cmp','vat'].includes(rep.kind)?'To':'As of'}<input type="date" id="r_to" value="${rep.to}"></label>
+    <button class="btn s" id="r_csv">Export CSV</button>
+    ${canSpread?`<button class="btn s" id="r_spread" title="Moves this month's share of memberships paid in advance into income">Recognise spread income to this month</button>`:''}</div>
+   <div id="repBody">${body}</div></div>`;
+};
+bind.reports = async ()=>{
+  document.querySelectorAll('[data-rep]').forEach(b=>b.onclick=async()=>{ rep.kind=b.dataset.rep; await render(); });
+  if($('#r_from')) $('#r_from').onchange = async(e)=>{ rep.from=e.target.value; await render(); };
+  $('#r_to').onchange = async(e)=>{ rep.to=e.target.value; await render(); };
+  $('#r_csv').onclick = ()=>exportCsv($('#repBody table'), 'report-'+rep.kind+'-'+(scope==='all'?'all':branches.find(b=>b.id===scope)?.code)+'-'+rep.to+'.csv');
+  if($('#r_spread')) $('#r_spread').onclick = ()=>act(async()=>(await q1(`select post_spread_income($1::date) n`,[month1(rep.to)])).n, n=>n?`Spread income posted for ${n} branch(es).`:'Nothing left to recognise up to this month.');
+};
+
+// ------------------------------------------------------------------ accounting helpers
+const accLabel = (a)=>`${a.code} ${a.name}`;
+const accOpts = (list, sel)=>list.map(a=>`<option value="${a.id}" ${a.id===sel?'selected':''}>${esc(accLabel(a))}</option>`).join('');
+const bOpt = (list, sel)=>list.map(x=>`<option value="${x.id}" ${x.id===sel?'selected':''}>${esc(x.code)} · ${esc(x.name)}</option>`).join('');
+const pickBranch = (list)=> list.find(x=>x.id===workBranch()) ? workBranch() : list[0]?.id;
+const writableBranches = ()=>q(`select id, code, name from branches where can_write_branch(id) order by code`);
+const managerBranches  = ()=>q(`select id, code, name from branches where is_branch_manager(id) order by code`);
+const TYPE_NAMES = {asset:'Asset', liability:'Liability', equity:'Equity', income:'Income', expense:'Expense'};
+function tableCsv(el){ return [...el.querySelectorAll('tr')].map(tr=>[...tr.children].map(td=>'"'+td.innerText.replace(/"/g,'""').replace(/\s+/g,' ').trim()+'"').join(',')).join('\r\n'); }
+async function exportCsv(el, name){
+  if(!el) return toast('Nothing to export.','err');
+  try{ await saveFile(name, '﻿'+tableCsv(el), 'text/csv'); toast('Saved '+name+' (opens in Excel or Google Sheets).','ok'); }catch(e){ toast('Not saved: '+cleanErr(e),'err'); }
+}
+const nameOf = (s)=>String(s||'').toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'');
+
+// ------------------------------------------------------------------ customers & vendors
+let partyKind = 'customers';
+VIEWS.parties = async ()=>{
+  const sc = scope==='all'?null:scope;
+  const tabs = `<div class="row" style="margin-bottom:12px">${[['customers','Customers / members'],['vendors','Vendors / suppliers']].map(([k,l])=>`<button class="btn s ${k===partyKind?'p':''}" data-pk="${k}">${l}</button>`).join('')}</div>`;
+  if(partyKind==='customers'){
+    const rows = await q(`select c.*, b.code,
+        (select coalesce(sum(doc_outstanding(d.id)),0) from documents d where d.customer_id=c.id and d.doc_type='invoice' and d.status='posted' and ($1::uuid is null or d.branch_id=$1)) due,
+        (select coalesce(sum(d.total_fils),0) from documents d where d.customer_id=c.id and d.doc_type in ('invoice','receipt') and d.status='posted' and ($1::uuid is null or d.branch_id=$1)) sold
+      from customers c left join branches b on b.id=c.home_branch_id order by c.name`, [sc]);
+    const canAdd = (await writableBranches()).length>0;
+    return `<div class="card"><h2>Customers and vendors</h2>${tabs}
+      <table id="pt_tbl"><tr><th>Member no.</th><th>Name</th><th>Phone</th><th>Email</th><th>TRN</th><th>Home branch</th><th class="n">Sales</th><th class="n">Balance due</th><th></th></tr>
+      ${rows.map(c=>`<tr><td>${esc(c.member_no||'')}</td><td>${esc(c.name)}${c.active?'':' <span class="pill void">inactive</span>'}</td><td>${esc(c.phone||'')}</td><td>${esc(c.email||'')}</td><td>${esc(c.trn||'')}</td><td>${esc(c.code||'')}</td><td class="n">${aed(c.sold)}</td><td class="n">${Number(c.due)?`<b>${aed(c.due)}</b>`:'0.00'}</td>
+        <td style="white-space:nowrap"><button class="btn s" data-stc="${c.id}">Statement</button>${canAdd?` <button class="btn s" data-edc="${c.id}">Edit</button>`:''}</td></tr>`).join('')}</table>
+      <div class="row" style="margin-top:8px"><button class="btn s" id="pt_csv">Export CSV</button></div>
+      ${canAdd?`<h3>Add a customer</h3><div class="row"><label class="f">Name<input id="c_name"></label><label class="f">Member no.<input id="c_no" style="width:110px"></label><label class="f">Phone<input id="c_phone"></label><label class="f">Email<input id="c_email"></label><label class="f">TRN (companies)<input id="c_trn"></label>
+        <label class="f">Home branch<select id="c_branch">${bOpt(await writableBranches(), workBranch())}</select></label><button class="btn p" id="c_add">Add customer</button></div>`:''}</div>`;
+  }
+  const rows = await q(`select v.*,
+      (select coalesce(sum(doc_outstanding(d.id)),0) from documents d where d.vendor_id=v.id and d.doc_type='bill' and d.status='posted' and ($1::uuid is null or d.branch_id=$1)) due,
+      (select coalesce(sum(d.total_fils),0) from documents d where d.vendor_id=v.id and d.status='posted' and ($1::uuid is null or d.branch_id=$1)
+        and (d.doc_type='bill' or (d.doc_type='payment' and not exists (select 1 from allocations x where x.payment_doc_id=d.id)))) bought
+    from vendors v order by v.name`, [sc]);
+  const canAdd = (await managerBranches()).length>0;
+  return `<div class="card"><h2>Customers and vendors</h2>${tabs}
+    <table id="pt_tbl"><tr><th>Name</th><th>Phone</th><th>Email</th><th>TRN</th><th class="n">Purchases</th><th class="n">We owe</th><th></th></tr>
+    ${rows.map(v=>`<tr><td>${esc(v.name)}${v.active?'':' <span class="pill void">inactive</span>'}</td><td>${esc(v.phone||'')}</td><td>${esc(v.email||'')}</td><td>${esc(v.trn||'')}</td><td class="n">${aed(v.bought)}</td><td class="n">${Number(v.due)?`<b>${aed(v.due)}</b>`:'0.00'}</td>
+      <td style="white-space:nowrap"><button class="btn s" data-stv="${v.id}">Statement</button>${canAdd?` <button class="btn s" data-edv="${v.id}">Edit</button>`:''}</td></tr>`).join('')}</table>
+    <div class="row" style="margin-top:8px"><button class="btn s" id="pt_csv">Export CSV</button></div>
+    ${canAdd?`<h3>Add a vendor</h3><div class="row"><label class="f">Name<input id="v_name"></label><label class="f">Phone<input id="v_phone"></label><label class="f">Email<input id="v_email"></label><label class="f">TRN<input id="v_trn"></label><button class="btn p" id="v_add">Add vendor</button></div>`
+      :'<p class="muted">Branch managers and the Owner add vendors.</p>'}</div>`;
+};
+bind.parties = async ()=>{
+  document.querySelectorAll('[data-pk]').forEach(b=>b.onclick=async()=>{ partyKind=b.dataset.pk; await render(); });
+  $('#pt_csv').onclick = ()=>exportCsv($('#pt_tbl'), partyKind+'-'+today()+'.csv');
+  if($('#c_add')) $('#c_add').onclick = ()=>act(async()=>{ if(!$('#c_name').value.trim()) throw new Error('Enter a name.');
+    await q(`insert into customers (name, member_no, phone, email, trn, home_branch_id) values ($1,$2,$3,$4,$5,$6)`, [$('#c_name').value.trim(), $('#c_no').value.trim()||null, $('#c_phone').value.trim()||null, $('#c_email').value.trim()||null, $('#c_trn').value.trim()||null, $('#c_branch').value]); }, 'Customer added.');
+  if($('#v_add')) $('#v_add').onclick = ()=>act(async()=>{ if(!$('#v_name').value.trim()) throw new Error('Enter a name.');
+    await q(`insert into vendors (name, phone, email, trn) values ($1,$2,$3,$4)`, [$('#v_name').value.trim(), $('#v_phone').value.trim()||null, $('#v_email').value.trim()||null, $('#v_trn').value.trim()||null]); }, 'Vendor added.');
+  document.querySelectorAll('[data-edc]').forEach(b=>b.onclick=async()=>{ const c=await q1(`select * from customers where id=$1`,[b.dataset.edc]);
+    const v=await ask('Edit customer', c.name, [{k:'name',label:'Name',value:c.name},{k:'no',label:'Member no.',value:c.member_no||''},{k:'phone',label:'Phone',value:c.phone||''},{k:'email',label:'Email',value:c.email||''},{k:'trn',label:'TRN',value:c.trn||''},{k:'active',label:'Status',options:[['true','Active'],['false','Inactive']]}]);
+    if(v) act(()=>q(`update customers set name=$2, member_no=$3, phone=$4, email=$5, trn=$6, active=$7 where id=$1`,[c.id,v.name.trim()||c.name,v.no.trim()||null,v.phone.trim()||null,v.email.trim()||null,v.trn.trim()||null,v.active==='true']),'Customer saved.'); });
+  document.querySelectorAll('[data-edv]').forEach(b=>b.onclick=async()=>{ const c=await q1(`select * from vendors where id=$1`,[b.dataset.edv]);
+    const v=await ask('Edit vendor', c.name, [{k:'name',label:'Name',value:c.name},{k:'phone',label:'Phone',value:c.phone||''},{k:'email',label:'Email',value:c.email||''},{k:'trn',label:'TRN',value:c.trn||''},{k:'active',label:'Status',options:[['true','Active'],['false','Inactive']]}]);
+    if(v) act(()=>q(`update vendors set name=$2, phone=$3, email=$4, trn=$5, active=$6 where id=$1`,[c.id,v.name.trim()||c.name,v.phone.trim()||null,v.email.trim()||null,v.trn.trim()||null,v.active==='true']),'Vendor saved.'); });
+  document.querySelectorAll('[data-stc]').forEach(b=>b.onclick=()=>showStatement('customer', b.dataset.stc));
+  document.querySelectorAll('[data-stv]').forEach(b=>b.onclick=()=>showStatement('vendor', b.dataset.stv));
+};
+// Statement: what was charged and what was paid, with a running balance.
+async function showStatement(kind, id){
+  const cust = kind==='customer';
+  const p = await q1(cust?`select name, member_no extra from customers where id=$1`:`select name, trn extra from vendors where id=$1`, [id]);
+  const s = await q1(`select company_name, logo_data from company_settings`);
+  const rows = await q(`select d.id, d.number, d.doc_type, d.doc_date, d.total_fils, b.code,
+       coalesce((select sum(amount_fils) from allocations a where a.payment_doc_id=d.id),0) alloc
+     from documents d join branches b on b.id=d.branch_id
+     where d.status='posted' and (($3::boolean and d.customer_id=$1 and d.doc_type in ('invoice','receipt','credit_note'))
+                               or (not $3::boolean and d.vendor_id=$1 and d.doc_type in ('bill','payment','debit_note')))
+       and ($2::uuid is null or d.branch_id=$2) order by d.doc_date, d.created_at`, [id, scope==='all'?null:scope, cust]);
+  let bal = 0;
+  const lines = rows.map(r=>{ const t=Number(r.total_fils), a=Number(r.alloc); let ch=0, pd=0;
+    if(['invoice','bill'].includes(r.doc_type)) ch=t; else if(['credit_note','debit_note'].includes(r.doc_type)) pd=t; else { ch=t-a; pd=t; }
+    bal += ch-pd; return {...r, ch, pd, bal}; });
+  $('#dlgBody').innerHTML = `<div class="doc">${s.logo_data?`<img class="logo" src="${esc(s.logo_data)}" alt="">`:''}<h2>${esc(s.company_name)}</h2>
+    <p><b>Statement of account · ${esc(p.name)}</b>${p.extra?' · '+esc(p.extra):''}<br><span class="muted">${scope==='all'?'All branches':esc(branches.find(b=>b.id===scope)?.name)} · up to ${dshow(today())}</span></p>
+    <table><tr><th>Date</th><th>Branch</th><th>Document</th><th class="n">${cust?'Charged':'Billed'}</th><th class="n">Paid</th><th class="n">Balance</th></tr>
+    ${lines.map(r=>`<tr><td>${dshow(r.doc_date)}</td><td>${esc(r.code)}</td><td>${esc(r.number)} <span class="muted">${esc(r.doc_type.replace('_',' '))}</span></td><td class="n">${r.ch?aed(r.ch):''}</td><td class="n">${r.pd?aed(r.pd):''}</td><td class="n">${aed(r.bal)}</td></tr>`).join('')}
+    <tr class="total"><td colspan="5">${cust?'Balance due from customer':'Balance we owe'}</td><td class="n">${aed(bal)}</td></tr></table>
+    ${lines.length?'':'<p class="muted">No posted documents.</p>'}</div>`;
+  $('#dlg').showModal();
+}
+
+// ------------------------------------------------------------------ bills & expenses
+let buyLines = [];
+VIEWS.purchases = async ()=>{
+  const sc = scope==='all'?null:scope;
+  const bl = await writableBranches();
+  const rows = await q(`select d.id, d.number, d.doc_type, d.doc_date, d.due_date, d.status, d.party_name, d.total_fils, d.vat_fils, d.notes, b.code,
+      case when d.doc_type='bill' and d.status='posted' then doc_outstanding(d.id) end due,
+      (select string_agg(t.number, ', ') from allocations a join documents t on t.id=a.target_doc_id where a.payment_doc_id=d.id) pays,
+      (select string_agg(p.number, ', ') from allocations a join documents p on p.id=a.payment_doc_id where a.target_doc_id=d.id and p.status='posted') paid_by,
+      can_write_branch(d.branch_id) w, is_branch_manager(d.branch_id) m
+    from documents d join branches b on b.id=d.branch_id where d.doc_type in ('bill','payment','debit_note') and ($1::uuid is null or d.branch_id=$1)
+    order by d.doc_date desc, d.created_at desc limit 200`, [sc]);
+  const s = await q1(`select * from company_settings`);
+  if(!buyLines.length) buyLines=[{}];
+  const form = bl.length ? `<div class="card"><h2>New vendor bill or expense</h2>
+   <div class="row">
+    <label class="f">Type<select id="p_type"><option value="bill">Vendor bill (pay later)</option><option value="payment">Expense paid now (payment voucher)</option></select></label>
+    <label class="f">Branch<select id="p_branch">${bOpt(bl, pickBranch(bl))}</select></label>
+    <label class="f">Date<input type="date" id="p_date" value="${today()}"></label>
+    <label class="f" id="p_due_w">Due date<input type="date" id="p_due"></label>
+    <label class="f">Vendor<select id="p_vendor"></select></label>
+    <label class="f">Payee if no vendor<input id="p_party" placeholder="e.g. Petty cash"></label>
+    <label class="f">Vendor invoice no. / note<input id="p_ref"></label>
+   </div>
+   <div class="row" style="margin-top:12px">
+    <label class="chk"><input type="checkbox" id="p_vat" ${s.vat_registered?'checked':''}> VAT on this bill (claim input VAT)</label>
+    <label class="chk"><input type="checkbox" id="p_incl"> Amounts include VAT</label>
+    <label class="f" id="p_cash_w">Paid from<select id="p_cash"></select></label>
+    <label class="f" id="p_method_w">Method<select id="p_method"><option>cash</option><option>card</option><option value="bank_transfer">bank transfer</option><option>cheque</option><option>online</option></select></label>
+   </div>
+   <h3>Lines</h3>
+   <table class="lines"><tr><th style="width:32%">Expense or asset account</th><th>Description</th><th style="width:16%">VAT</th><th style="width:14%" class="n">Amount</th><th></th></tr><tbody id="p_lines"></tbody></table>
+   <div class="row" style="margin-top:10px"><button class="btn s" id="p_add">+ Add line</button></div>
+   <div id="p_tot" style="margin-top:12px"></div>
+   <div class="row" style="margin-top:14px"><button class="btn" id="p_draft">Save as draft</button><button class="btn p" id="p_post">Save and post</button></div>
+  </div>` : `<div class="card"><h2>Bills and expenses</h2><p class="muted">This login can only view.</p></div>`;
+  return form + `<div class="card"><h2>Bills, payments and vendor returns</h2>
+   <table id="p_tbl"><tr><th>No.</th><th>Branch</th><th>Type</th><th>Date</th><th>Due</th><th>Vendor / payee</th><th>Linked</th><th class="n">Total</th><th>Status</th><th></th></tr>
+   ${rows.map(r=>`<tr><td>${esc(r.number||'(draft)')}</td><td>${esc(r.code)}</td><td>${esc({bill:'bill',payment:'payment',debit_note:'vendor return'}[r.doc_type])}</td><td>${dshow(r.doc_date)}</td><td>${dshow(r.due_date)}</td><td>${esc(r.party_name)}${r.notes?`<div class="muted" style="font-size:12px">${esc(r.notes)}</div>`:''}</td>
+     <td class="muted" style="font-size:12px">${[r.paid_by&&('paid by '+r.paid_by), r.pays&&('pays '+r.pays)].filter(Boolean).map(esc).join('<br>')}</td>
+     <td class="n">${aed(r.total_fils)}${r.due>0?`<div class="muted" style="font-size:12px">due ${aed(r.due)}</div>`:''}</td><td>${pill(r.status)}</td>
+     <td style="white-space:nowrap"><button class="btn s" data-view="${r.id}">View</button>
+       ${r.status==='draft'&&r.w?`<button class="btn s p" data-post="${r.id}">Post</button>`:''}
+       ${r.doc_type==='bill'&&r.status==='posted'&&r.due>0&&r.w?`<button class="btn s" data-paybill="${r.id}">Pay</button>`:''}
+       ${r.doc_type==='bill'&&r.status==='posted'&&r.due>0&&r.w?`<button class="btn s" data-dn="${r.id}">Return</button>`:''}
+       ${r.status==='posted'&&r.m?`<button class="btn s" data-void="${r.id}">Void</button>`:''}</td></tr>`).join('')}
+   </table>${rows.length?'':'<p class="muted">No bills yet.</p>'}<div class="row" style="margin-top:8px"><button class="btn s" id="p_csv">Export CSV</button></div></div>`;
+};
+let buyCtx = {};
+bind.purchases = async ()=>{
+  $('#p_csv').onclick = ()=>exportCsv($('#p_tbl'), 'bills-'+today()+'.csv');
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showDoc(b.dataset.view));
+  document.querySelectorAll('[data-post]').forEach(b=>b.onclick=()=>act(async()=>(await q1(`select post_document($1) r`,[b.dataset.post])).r, r=>'Posted '+r+'.'));
+  document.querySelectorAll('[data-void]').forEach(b=>b.onclick=async()=>{ const v=await ask('Void document','A reversal entry will be posted. The document stays on record as void.',[{k:'why',label:'Reason',value:''}]); if(v) act(()=>q(`select void_document($1,$2)`,[b.dataset.void,v.why]),'Voided. A reversal entry was posted.'); });
+  document.querySelectorAll('[data-paybill]').forEach(b=>b.onclick=()=>payBill(b.dataset.paybill));
+  document.querySelectorAll('[data-dn]').forEach(b=>b.onclick=()=>vendorReturn(b.dataset.dn));
+  if(!$('#p_branch')) return;
+  const vendors = await q(`select id, name from vendors where active order by name`);
+  $('#p_vendor').innerHTML = '<option value="">— none —</option>' + vendors.map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join('');
+  buyCtx.accs = await q(`select id, code, name from accounts where active and not is_cash and (type='expense' or (type='asset' and system_key is null)) order by type desc, code`);
+  const loadBranch = async ()=>{
+    const cash = await q(`select id, name from accounts where is_cash and active and branch_id=$1 order by code`, [$('#p_branch').value]);
+    $('#p_cash').innerHTML = cash.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  };
+  const drawTotals = ()=>{
+    const vat=$('#p_vat').checked, incl=$('#p_incl').checked; let net=0, v=0;
+    buyLines.forEach(l=>{ const g=fils(l.amt||0); if(vat && (l.vat||'S')==='S'){ if(incl){ const n=Math.round(g*10000/10500); net+=n; v+=g-n; } else { net+=g; v+=Math.round(g*0.05); } } else net+=g; });
+    $('#p_tot').innerHTML = `<table style="max-width:340px;margin-left:auto"><tr><td>Net</td><td class="n">${aed(net)}</td></tr><tr><td>Input VAT</td><td class="n">${aed(v)}</td></tr><tr class="total"><td>Total AED</td><td class="n">${aed(net+v)}</td></tr></table>`;
+  };
+  const drawLines = ()=>{
+    $('#p_lines').innerHTML = buyLines.map((l,i)=>`<tr>
+      <td><select data-i="${i}" data-k="acc">${accOpts(buyCtx.accs, l.acc||buyCtx.accs.find(a=>a.code==='5900')?.id)}</select></td>
+      <td><input data-i="${i}" data-k="desc" value="${esc(l.desc||'')}"></td>
+      <td><select data-i="${i}" data-k="vat"><option value="S" ${l.vat==='S'?'selected':''}>5% standard</option><option value="Z" ${l.vat==='Z'?'selected':''}>0% zero-rated</option><option value="E" ${l.vat==='E'?'selected':''}>Exempt</option><option value="O" ${l.vat==='O'?'selected':''}>Out of scope</option></select></td>
+      <td><input data-i="${i}" data-k="amt" value="${esc(l.amt??'')}" style="text-align:right"></td>
+      <td><button class="btn s" data-del="${i}">✕</button></td></tr>`).join('');
+    buyLines.forEach((l,i)=>{ if(!l.acc) l.acc = document.querySelector(`#p_lines [data-i="${i}"][data-k="acc"]`).value; });
+    $('#p_lines').querySelectorAll('[data-k]').forEach(el=>el.onchange=()=>{ buyLines[+el.dataset.i][el.dataset.k]=el.value; drawTotals(); });
+    $('#p_lines').querySelectorAll('[data-k="amt"]').forEach(el=>el.oninput=()=>{ buyLines[+el.dataset.i].amt=el.value; drawTotals(); });
+    $('#p_lines').querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{ buyLines.splice(+el.dataset.del,1); if(!buyLines.length) buyLines=[{}]; drawLines(); });
+    drawTotals();
+  };
+  const typeChange = ()=>{ const pay=$('#p_type').value==='payment'; $('#p_cash_w').style.display=pay?'':'none'; $('#p_method_w').style.display=pay?'':'none'; $('#p_due_w').style.display=pay?'none':''; };
+  $('#p_type').onchange = typeChange; typeChange();
+  $('#p_branch').onchange = loadBranch; ['#p_vat','#p_incl'].forEach(x=>$(x).onchange=drawTotals);
+  $('#p_add').onclick = ()=>{ buyLines.push({}); drawLines(); };
+  const save = async (post)=>{
+    const type=$('#p_type').value, vend=$('#p_vendor').value||null;
+    const party = vend ? $('#p_vendor').selectedOptions[0].textContent : ($('#p_party').value.trim() || (type==='bill'?'':'Cash expense'));
+    if(type==='bill' && !vend) throw new Error('Choose the vendor for a bill (add vendors in Customers & vendors).');
+    const lines = buyLines.filter(l=>fils(l.amt)>0); if(!lines.length) throw new Error('Add at least one line with an amount.');
+    const d = await q1(`insert into documents (branch_id,doc_type,doc_date,due_date,vendor_id,party_name,vat_applicable,vat_inclusive,cash_account_id,payment_method,notes)
+      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11) returning id`, [$('#p_branch').value, type, $('#p_date').value, type==='bill'?($('#p_due').value||null):null, vend, party,
+      $('#p_vat').checked, $('#p_incl').checked, type==='payment'?$('#p_cash').value:null, type==='payment'?$('#p_method').value:null, $('#p_ref').value.trim()]);
+    let n=1; for(const l of lines) await q(`insert into document_lines (document_id,line_no,description,unit_price_fils,account_id,vat_code) values ($1,$2,$3,$4,$5,$6)`, [d.id, n++, l.desc||'', fils(l.amt), l.acc, l.vat||'S']);
+    if(!post) return 'Saved as draft.';
+    const r = await q1(`select post_document($1) r`, [d.id]); return 'Posted '+r.r+'.';
+  };
+  const go = async (post)=>{ try{ const m=await save(post); buyLines=[{}]; toast(m,'ok'); await render(); }catch(e){ toast(cleanErr(e),'err'); } };
+  $('#p_draft').onclick = ()=>go(false); $('#p_post').onclick = ()=>go(true);
+  await loadBranch(); drawLines();
+};
+async function payBill(billId){
+  const b = await q1(`select d.*, doc_outstanding(d.id) due from documents d where id=$1`, [billId]);
+  const cash = await q(`select id, name from accounts where is_cash and active and branch_id=$1 order by code`, [b.branch_id]);
+  const v = await ask('Pay bill', `${b.number} · ${b.party_name} · due AED ${aed(b.due)}`,
+    [{k:'amt',label:'Amount AED',value:(b.due/100).toFixed(2)},{k:'acc',label:'Paid from',options:cash.map(c=>[c.id,c.name])},{k:'method',label:'Method',options:[['bank_transfer','bank transfer'],['cash','cash'],['cheque','cheque'],['card','card'],['online','online']]},{k:'date',label:'Date',value:today()}]);
+  if(!v) return;
+  await act(async()=>{
+    const p = await q1(`insert into documents (branch_id,doc_type,vendor_id,party_name,cash_account_id,doc_date,payment_method) values ($1,'payment',$2,$3,$4,$5,$6) returning id`, [b.branch_id, b.vendor_id, b.party_name, v.acc, v.date||today(), v.method]);
+    await q(`insert into allocations (payment_doc_id,target_doc_id,amount_fils) values ($1,$2,$3)`, [p.id, billId, fils(v.amt)]);
+    return (await q1(`select post_document($1) r`, [p.id])).r;
+  }, r=>'Payment '+r+' posted against the bill.');
+}
+async function vendorReturn(billId){
+  const b = await q1(`select * from documents where id=$1`, [billId]);
+  if(!await ask('Vendor return', `Post a debit note reversing the full amount of ${b.number}? The amount we owe ${b.party_name} goes down and the input VAT is reversed.`)) return;
+  await act(async()=>{
+    const n = await q1(`insert into documents (branch_id,doc_type,vendor_id,party_name,against_doc_id,doc_date,vat_applicable,vat_inclusive) values ($1,'debit_note',$2,$3,$4,$5,$6,$7) returning id`,
+      [b.branch_id, b.vendor_id, b.party_name, b.id, today(), b.vat_applicable, b.vat_inclusive]);
+    await q(`insert into document_lines (document_id,line_no,description,qty,unit_price_fils,discount_fils,vat_code,vat_rate_bp,account_id)
+             select $1,line_no,'Return: '||description,qty,unit_price_fils,discount_fils,vat_code,vat_rate_bp,account_id from document_lines where document_id=$2`, [n.id, b.id]);
+    return (await q1(`select post_document($1) r`, [n.id])).r;
+  }, r=>'Debit note '+r+' posted.');
+}
+
+// ------------------------------------------------------------------ vouchers & journals
+let jv = {kind:'journal', lines:[{},{}]};
+VIEWS.vouchers = async ()=>{
+  const ml = await managerBranches();
+  const rows = await q(`select d.id, d.number, d.doc_date, d.status, d.notes, d.total_fils, b.code, is_branch_manager(d.branch_id) m, can_write_branch(d.branch_id) w
+     from documents d join branches b on b.id=d.branch_id where d.doc_type='journal' and ($1::uuid is null or d.branch_id=$1 or exists (select 1 from document_lines l where l.document_id=d.id and l.line_branch_id=$1))
+     order by d.doc_date desc, d.created_at desc limit 200`, [scope==='all'?null:scope]);
+  const list = `<div class="card"><h2>Journal vouchers</h2><table id="j_tbl"><tr><th>No.</th><th>Branch</th><th>Date</th><th>Narration</th><th class="n">Amount</th><th>Status</th><th></th></tr>
+    ${rows.map(r=>`<tr><td>${esc(r.number||'(draft)')}</td><td>${esc(r.code)}</td><td>${dshow(r.doc_date)}</td><td>${esc(r.notes)}</td><td class="n">${aed(r.total_fils)}</td><td>${pill(r.status)}</td>
+      <td style="white-space:nowrap"><button class="btn s" data-view="${r.id}">View</button>${r.status==='draft'&&r.m?` <button class="btn s p" data-post="${r.id}">Post</button>`:''}${r.status==='posted'&&r.m?` <button class="btn s" data-void="${r.id}">Reverse</button>`:''}</td></tr>`).join('')}</table>
+    ${rows.length?'':'<p class="muted">No journals yet.</p>'}</div>`;
+  if(!ml.length) return `<div class="card"><h2>Vouchers and journals</h2><p class="muted">Only a branch manager or the Owner posts journals, contra entries and opening balances. Receipts are in New sale; payments in Bills & expenses.</p></div>` + list;
+  const kinds = [['journal','Journal voucher'],['contra','Cash ↔ bank (contra)'],['opening','Opening balances']];
+  return `<div class="card"><h2>Vouchers and journals</h2>
+    <div class="row" style="margin-bottom:12px">${kinds.map(([k,l])=>`<button class="btn s ${k===jv.kind?'p':''}" data-jk="${k}">${l}</button>`).join('')}</div>
+    <p class="muted">${{journal:'Any adjustment: accruals, depreciation, salaries payable, corrections. Debits must equal credits in every branch.',
+      contra:'Move money between the cash, bank and card accounts of one branch (for example a cash deposit to the bank). To move money between branches use Branch transfer.',
+      opening:'Enter each account\'s balance on the first day you start using the system. Any difference goes to the balancing account (normally Owner\'s capital).'}[jv.kind]}</p>
+    <div class="row"><label class="f">Branch<select id="j_branch">${bOpt(ml, pickBranch(ml))}</select></label><label class="f">Date<input type="date" id="j_date" value="${jv.date||today()}"></label>
+     ${jv.kind==='contra'?`<label class="f">From account<select id="j_from"></select></label><label class="f">To account<select id="j_to"></select></label><label class="f">Amount AED<input id="j_amt" value=""></label>`:''}
+     <label class="f" style="flex:1">Narration<input id="j_note" value="${esc(jv.kind==='opening'?'Opening balances':jv.kind==='contra'?'Cash deposited to bank':'')}"></label></div>
+    ${jv.kind==='contra'?'':`<h3>Lines</h3><table class="lines"><tr><th style="width:30%">Account</th>${me.wide&&jv.kind==='journal'?'<th style="width:14%">Branch</th>':''}<th>Description</th><th style="width:13%" class="n">Debit</th><th style="width:13%" class="n">Credit</th><th></th></tr><tbody id="j_lines"></tbody></table>
+      <div class="row" style="margin-top:10px"><button class="btn s" id="j_add">+ Add line</button>${jv.kind==='opening'?'<label class="f">Balance the difference to<select id="j_bal"></select></label>':''}</div>`}
+    <div id="j_tot" style="margin-top:10px"></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="j_draft">Save as draft</button><button class="btn p" id="j_post">Save and post</button></div></div>` + list;
+};
+bind.vouchers = async ()=>{
+  document.querySelectorAll('[data-jk]').forEach(b=>b.onclick=async()=>{ jv={kind:b.dataset.jk, lines:[{},{}]}; await render(); });
+  document.querySelectorAll('[data-view]').forEach(b=>b.onclick=()=>showDoc(b.dataset.view));
+  document.querySelectorAll('[data-post]').forEach(b=>b.onclick=()=>act(async()=>(await q1(`select post_document($1) r`,[b.dataset.post])).r, r=>'Posted '+r+'.'));
+  document.querySelectorAll('[data-void]').forEach(b=>b.onclick=async()=>{ const v=await ask('Reverse journal','A reversal entry will be posted on the same accounts. The journal stays on record as void.',[{k:'why',label:'Reason',value:''}]); if(v) act(()=>q(`select void_document($1,$2)`,[b.dataset.void,v.why]),'Reversed.'); });
+  if(!$('#j_branch')) return;
+  const all = await q(`select id, code, name, type, branch_id, is_cash from accounts where active order by code`);
+  const forBranch = (br)=>all.filter(a=>!a.branch_id || a.branch_id===br);
+  const drawTot = ()=>{ if(jv.kind==='contra') return; const dr=jv.lines.reduce((a,l)=>a+fils(l.dr||0),0), cr=jv.lines.reduce((a,l)=>a+fils(l.cr||0),0);
+    $('#j_tot').innerHTML = `<table style="max-width:420px;margin-left:auto"><tr><td>Total debit</td><td class="n">${aed(dr)}</td></tr><tr><td>Total credit</td><td class="n">${aed(cr)}</td></tr><tr class="total"><td>${jv.kind==='opening'?'Goes to balancing account':'Difference'}</td><td class="n" style="color:${dr===cr||jv.kind==='opening'?'var(--good)':'var(--bad)'}">${aed(Math.abs(dr-cr))}</td></tr></table>`; };
+  const drawLines = ()=>{ if(jv.kind==='contra') return; const br=$('#j_branch').value; const accs = jv.kind==='journal'&&me.wide ? all : forBranch(br);
+    $('#j_lines').innerHTML = jv.lines.map((l,i)=>`<tr><td><select data-i="${i}" data-k="acc"><option value="">— account —</option>${accOpts(accs, l.acc)}</select></td>
+      ${me.wide&&jv.kind==='journal'?`<td><select data-i="${i}" data-k="br"><option value="">Same branch</option>${bOpt(branches, l.br)}</select></td>`:''}
+      <td><input data-i="${i}" data-k="desc" value="${esc(l.desc||'')}"></td><td><input data-i="${i}" data-k="dr" value="${esc(l.dr||'')}" style="text-align:right"></td><td><input data-i="${i}" data-k="cr" value="${esc(l.cr||'')}" style="text-align:right"></td>
+      <td><button class="btn s" data-del="${i}">✕</button></td></tr>`).join('');
+    $('#j_lines').querySelectorAll('[data-k]').forEach(el=>{ const f=()=>{ const l=jv.lines[+el.dataset.i]; l[el.dataset.k]=el.value; if(el.dataset.k==='dr'&&el.value) { l.cr=''; el.closest('tr').querySelector('[data-k="cr"]').value=''; } if(el.dataset.k==='cr'&&el.value){ l.dr=''; el.closest('tr').querySelector('[data-k="dr"]').value=''; } drawTot(); }; el.onchange=f; if(el.tagName==='INPUT') el.oninput=f; });
+    $('#j_lines').querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{ jv.lines.splice(+el.dataset.del,1); if(jv.lines.length<2) jv.lines.push({}); drawLines(); });
+    drawTot(); };
+  const fillBranch = ()=>{ const br=$('#j_branch').value;
+    if(jv.kind==='contra'){ const c=all.filter(a=>a.is_cash && a.branch_id===br); $('#j_from').innerHTML=accOpts(c, c[0]?.id); $('#j_to').innerHTML=accOpts(c, c[1]?.id); }
+    if(jv.kind==='opening'){ $('#j_bal').innerHTML = accOpts(all.filter(a=>a.type==='equity'), all.find(a=>a.code==='3010')?.id); }
+    drawLines(); };
+  $('#j_branch').onchange = fillBranch; $('#j_date').onchange = ()=>{ jv.date=$('#j_date').value; };
+  if($('#j_add')) $('#j_add').onclick = ()=>{ jv.lines.push({}); drawLines(); };
+  fillBranch();
+  const save = async (post)=>{
+    const br=$('#j_branch').value; let lines;
+    if(jv.kind==='contra'){ const amt=fils($('#j_amt').value); if(amt<=0) throw new Error('Enter an amount.'); if($('#j_from').value===$('#j_to').value) throw new Error('Choose two different accounts.');
+      lines=[{acc:$('#j_to').value, desc:$('#j_note').value, dr:amt, cr:0},{acc:$('#j_from').value, desc:$('#j_note').value, dr:0, cr:amt}];
+    } else {
+      lines = jv.lines.filter(l=>l.acc && (fils(l.dr||0)||fils(l.cr||0))).map(l=>({acc:l.acc, br:l.br||null, desc:l.desc||'', dr:fils(l.dr||0), cr:fils(l.cr||0)}));
+      if(lines.some(l=>l.dr&&l.cr)) throw new Error('Each line is either a debit or a credit.');
+      const dr=lines.reduce((a,l)=>a+l.dr,0), cr=lines.reduce((a,l)=>a+l.cr,0);
+      if(jv.kind==='opening' && dr!==cr) lines.push({acc:$('#j_bal').value, desc:'Opening balance difference', dr:cr>dr?cr-dr:0, cr:dr>cr?dr-cr:0});
+      else if(dr!==cr) throw new Error(`Debits (${aed(dr)}) and credits (${aed(cr)}) must be equal.`);
+      if(lines.length<2) throw new Error('A journal needs at least two lines.');
+    }
+    const d = await q1(`insert into documents (branch_id,doc_type,doc_date,party_name,notes,vat_applicable) values ($1,'journal',$2,'',$3,false) returning id`, [br, $('#j_date').value, $('#j_note').value.trim()]);
+    let n=1; for(const l of lines) await q(`insert into document_lines (document_id,line_no,description,account_id,line_branch_id,debit_fils,credit_fils) values ($1,$2,$3,$4,$5,$6,$7)`, [d.id, n++, l.desc, l.acc, l.br||null, l.dr, l.cr]);
+    if(!post) return 'Saved as draft.';
+    return 'Posted '+(await q1(`select post_document($1) r`, [d.id])).r+'.';
+  };
+  const go = async (post)=>{ try{ const m=await save(post); jv={kind:jv.kind, lines:[{},{}]}; toast(m,'ok'); await render(); }catch(e){ toast(cleanErr(e),'err'); } };
+  $('#j_draft').onclick = ()=>go(false); $('#j_post').onclick = ()=>go(true);
+};
+
+// ------------------------------------------------------------------ chart of accounts
+VIEWS.accounts = async ()=>{
+  const accs = await q(`select a.*, b.code bcode from accounts a left join branches b on b.id=a.branch_id order by a.code`);
+  const tb = await q(`select * from trial_balance($1::uuid[], $2::date)`, [scopeArr(), today()]);
+  const bal = Object.fromEntries(tb.map(r=>[r.code, Number(r.debit_fils)-Number(r.credit_fils)]));
+  const o = me.wide;
+  const groups = ['asset','liability','equity','income','expense'];
+  return `<div class="card"><h2>Chart of accounts</h2><p class="muted">One chart for the whole company. Cash, bank and card accounts belong to one branch; every other account is shared, and each posting is tagged with its branch. Balances below are for ${scope==='all'?'all branches':esc(branches.find(b=>b.id===scope)?.name)} as of today.</p>
+   <table id="a_tbl"><tr><th>Code</th><th>Name</th><th>Arabic name</th><th>Type</th><th>Branch</th><th class="n">Balance</th><th></th></tr>
+   ${groups.map(g=>`<tr><td colspan="7" style="background:#f9fafb"><b>${TYPE_NAMES[g]}</b></td></tr>`+accs.filter(a=>a.type===g).map(a=>{ const v=bal[a.code]||0; return `<tr>
+     <td>${esc(a.code)}</td><td>${esc(a.name)}${a.is_cash?' <span class="pill">cash/bank</span>':''}${a.system_key?' <span class="pill" title="Used automatically by the posting engine">system</span>':''}${a.active?'':' <span class="pill void">inactive</span>'}</td>
+     <td dir="rtl" style="text-align:left">${esc(a.name_ar||'')}</td><td>${TYPE_NAMES[a.type]}</td><td>${esc(a.bcode||'all')}</td>
+     <td class="n">${v?aed(Math.abs(v))+(v>0?' Dr':' Cr'):''}</td>
+     <td style="white-space:nowrap"><button class="btn s" data-led="${a.id}">Ledger</button>${o?` <button class="btn s" data-eda="${a.id}">Edit</button>`:''}</td></tr>`; }).join('')).join('')}
+   </table><div class="row" style="margin-top:8px"><button class="btn s" id="a_csv">Export CSV</button></div>
+   ${o?`<h3>Add an account</h3><div class="row"><label class="f">Code<input id="a_code" placeholder="5200" style="width:100px"></label><label class="f">Name<input id="a_name"></label><label class="f">Arabic name<input id="a_ar" dir="rtl"></label>
+     <label class="f">Type<select id="a_type">${groups.map(g=>`<option value="${g}" ${g==='expense'?'selected':''}>${TYPE_NAMES[g]}</option>`).join('')}</select></label>
+     <label class="chk"><input type="checkbox" id="a_cash"> Cash or bank account of a branch</label><label class="f" id="a_br_w">Branch<select id="a_br">${bOpt(branches, workBranch())}</select></label><button class="btn p" id="a_add">Add account</button></div>`
+     :'<p class="muted">Only the Owner (or Finance) adds or changes accounts, so every branch uses the same chart.</p>'}</div>`;
+};
+let ledger = {acc:null, from:month1(), to:today()};
+bind.accounts = async ()=>{
+  $('#a_csv').onclick = ()=>exportCsv($('#a_tbl'), 'chart-of-accounts-'+today()+'.csv');
+  document.querySelectorAll('[data-led]').forEach(b=>b.onclick=async()=>{ ledger.acc=b.dataset.led; ledger.from = new Date().getFullYear()+'-01-01'; tab='ledger'; await render(); });
+  if($('#a_cash')){ const t=()=>{ $('#a_br_w').style.display=$('#a_cash').checked?'':'none'; }; $('#a_cash').onchange=t; t(); }
+  if($('#a_add')) $('#a_add').onclick = ()=>act(async()=>{ const cash=$('#a_cash').checked;
+    if(!$('#a_code').value.trim()||!$('#a_name').value.trim()) throw new Error('Enter a code and a name.');
+    if(cash && $('#a_type').value!=='asset') throw new Error('A cash or bank account must be an Asset.');
+    await q(`insert into accounts (code,name,name_ar,type,is_cash,branch_id) values ($1,$2,$3,$4,$5,$6)`, [$('#a_code').value.trim(), $('#a_name').value.trim(), $('#a_ar').value.trim()||null, $('#a_type').value, cash, cash?$('#a_br').value:null]); }, 'Account added.');
+  document.querySelectorAll('[data-eda]').forEach(b=>b.onclick=async()=>{ const a=await q1(`select * from accounts where id=$1`,[b.dataset.eda]);
+    const fields=[{k:'name',label:'Name',value:a.name},{k:'ar',label:'Arabic name',value:a.name_ar||''}];
+    if(!a.system_key) fields.push({k:'active',label:'Status',options:a.active?[['true','Active'],['false','Inactive (hidden from new entries)']]:[['false','Inactive'],['true','Active']]});
+    const v=await ask('Edit account '+a.code, a.system_key?'This account is used automatically by the system, so it stays active.':'Accounts with postings are never deleted; make them inactive instead.', fields);
+    if(v) act(()=>q(`update accounts set name=$2, name_ar=$3, active=$4 where id=$1`,[a.id, v.name.trim()||a.name, v.ar.trim()||null, a.system_key?true:v.active==='true']),'Account saved.'); });
+};
+
+// ------------------------------------------------------------------ ledger
+VIEWS.ledger = async ()=>{
+  const accs = await q(`select id, code, name, type from accounts order by code`);
+  if(!ledger.acc || !accs.some(a=>a.id===ledger.acc)) ledger.acc = accs.find(a=>a.code.startsWith('1010'))?.id || accs[0]?.id;
+  const acc = accs.find(a=>a.id===ledger.acc);
+  const sc = scope==='all'?null:scope;
+  const ob = await q1(`select coalesce(sum(l.debit_fils - l.credit_fils),0) b from journal_lines l join journal_entries e on e.id=l.entry_id where l.account_id=$1 and e.entry_date < $2 and ($3::uuid is null or l.branch_id=$3)`, [ledger.acc, ledger.from, sc]);
+  const rows = await q(`select e.entry_date, d.id doc_id, coalesce(d.number, '') num, d.doc_type, coalesce(d.party_name,'') party, l.memo, e.memo emo, b.code, l.debit_fils, l.credit_fils
+      from journal_lines l join journal_entries e on e.id=l.entry_id join branches b on b.id=l.branch_id left join documents d on d.id=e.source_doc_id
+     where l.account_id=$1 and e.entry_date between $2 and $3 and ($4::uuid is null or l.branch_id=$4) order by e.entry_date, e.posted_at, l.id`, [ledger.acc, ledger.from, ledger.to, sc]);
+  let run = Number(ob.b); const fmt = (v)=>v?aed(Math.abs(v))+(v>0?' Dr':' Cr'):'0.00';
+  const dr = rows.reduce((a,r)=>a+Number(r.debit_fils),0), cr = rows.reduce((a,r)=>a+Number(r.credit_fils),0);
+  return `<div class="card"><h2>Ledger · ${esc(acc?acc.code+' '+acc.name:'')}</h2>
+   <div class="row" style="margin-bottom:12px"><label class="f" style="min-width:260px">Account<select id="l_acc">${accOpts(accs, ledger.acc)}</select></label><label class="f">From<input type="date" id="l_from" value="${ledger.from}"></label><label class="f">To<input type="date" id="l_to" value="${ledger.to}"></label><button class="btn s" id="l_csv">Export CSV</button></div>
+   <p class="muted">${scope==='all'?'All branches':esc(branches.find(b=>b.id===scope)?.name)+' only'}. Click a document number to open it.</p>
+   <table id="l_tbl"><tr><th>Date</th><th>Branch</th><th>Document</th><th>Party / memo</th><th class="n">Debit</th><th class="n">Credit</th><th class="n">Balance</th></tr>
+   <tr><td>${dshow(ledger.from)}</td><td></td><td></td><td><i>Opening balance</i></td><td></td><td></td><td class="n">${fmt(run)}</td></tr>
+   ${rows.map(r=>{ run += Number(r.debit_fils)-Number(r.credit_fils); return `<tr><td>${dshow(r.entry_date)}</td><td>${esc(r.code)}</td><td>${r.doc_id?`<a href="#" data-doc="${r.doc_id}">${esc(r.num)}</a>`:esc(r.emo)}</td><td>${esc(r.party)}${r.memo&&r.memo!==r.party?`<div class="muted" style="font-size:12px">${esc(r.memo)}</div>`:''}</td><td class="n">${Number(r.debit_fils)?aed(r.debit_fils):''}</td><td class="n">${Number(r.credit_fils)?aed(r.credit_fils):''}</td><td class="n">${fmt(run)}</td></tr>`; }).join('')}
+   <tr class="total"><td colspan="4">Totals and closing balance</td><td class="n">${aed(dr)}</td><td class="n">${aed(cr)}</td><td class="n">${fmt(run)}</td></tr></table></div>`;
+};
+bind.ledger = async ()=>{
+  $('#l_acc').onchange = async(e)=>{ ledger.acc=e.target.value; await render(); };
+  $('#l_from').onchange = async(e)=>{ ledger.from=e.target.value; await render(); };
+  $('#l_to').onchange = async(e)=>{ ledger.to=e.target.value; await render(); };
+  $('#l_csv').onclick = ()=>exportCsv($('#l_tbl'), 'ledger-'+nameOf($('#l_acc').selectedOptions[0].textContent)+'-'+today()+'.csv');
+  document.querySelectorAll('[data-doc]').forEach(a=>a.onclick=(e)=>{ e.preventDefault(); showDoc(a.dataset.doc); });
+};
+
+const tagPill = (cls, text)=>`<span class="pill ${cls}">${esc(text)}</span>`;
+// ------------------------------------------------------------------ fixed assets
+VIEWS.assets = async ()=>{
+  const sc = scope==='all'?null:scope;
+  const rows = await q(`select r.*, is_branch_manager(r.branch_id) m from asset_register r where ($1::uuid is null or r.branch_id=$1) order by r.branch_code, r.purchase_date`, [sc]);
+  const ml = await managerBranches();
+  const act_ = rows.filter(r=>r.status==='active');
+  const sum = (k, list=rows)=>list.reduce((a,r)=>a+Number(r[k]||0),0);
+  const assetAccs = await q(`select id, code, name from accounts where active and type='asset' and not is_cash and system_key is null order by code`);
+  const br = pickBranch(ml);
+  const cash = br ? await q(`select id, name from accounts where is_cash and active and branch_id=$1 order by code`, [br]) : [];
+  return `<div class="card"><h2>Fixed assets · ${scope==='all'?'all branches':esc(branches.find(b=>b.id===scope)?.name)}</h2>
+   <div class="grid" style="margin-bottom:12px"><div class="kpi"><span>Assets in use</span><b>${act_.length}</b></div><div class="kpi"><span>Cost</span><b>${aed(sum('cost_fils',act_))}</b></div>
+    <div class="kpi"><span>Depreciation to date</span><b>${aed(sum('accumulated_fils',act_))}</b></div><div class="kpi"><span>Book value</span><b>${aed(sum('book_value_fils',act_))}</b></div></div>
+   <table id="fa_tbl"><tr><th>Branch</th><th>Asset</th><th>Bought</th><th>Method</th><th class="n">Life (months)</th><th class="n">Cost</th><th class="n">Depreciation</th><th class="n">Book value</th><th>Last month</th><th>Status</th><th></th></tr>
+   ${rows.map(r=>`<tr><td>${esc(r.branch_code)}</td><td>${esc(r.name)}${r.code?` <span class="muted">${esc(r.code)}</span>`:''}${r.category?`<div class="muted" style="font-size:12px">${esc(r.category)}</div>`:''}</td><td>${dshow(r.purchase_date)}</td>
+     <td>${r.method==='straight_line'?'Straight line':'Reducing balance'}</td><td class="n">${r.life_months}</td><td class="n">${aed(r.cost_fils)}</td><td class="n">${aed(r.accumulated_fils)}</td><td class="n">${aed(r.book_value_fils)}</td>
+     <td>${r.last_period?new Date(r.last_period+'T00:00:00').toLocaleDateString('en-GB',{month:'short',year:'numeric'}):'—'}</td>
+     <td>${r.status==='active'?tagPill('posted','in use'):tagPill('void','disposed '+dshow(r.disposed_date))}</td>
+     <td>${r.status==='active'&&r.m?`<button class="btn s" data-disp="${r.id}">Sell / scrap</button>`:''}</td></tr>`).join('')}
+   </table>${rows.length?'':'<p class="muted">No fixed assets yet.</p>'}
+   <div class="row" style="margin-top:8px"><button class="btn s" id="fa_csv">Export CSV</button>
+    ${ml.length?`<label class="f">Post depreciation up to<input type="month" id="fa_upto" value="${today().slice(0,7)}"></label><button class="btn p" id="fa_run">Post depreciation</button>`:''}</div>
+   <p class="muted">Depreciation posts one entry per branch per month: Dr 5195 Depreciation, Cr 1590 Accumulated depreciation. Months already posted are skipped, so you can run it any time.</p></div>
+  ${ml.length?`<div class="card"><h2>Add a fixed asset</h2>
+   <div class="row"><label class="f">Branch<select id="fa_branch">${bOpt(ml, br)}</select></label><label class="f">Name<input id="fa_name" placeholder="e.g. 3 treadmills"></label><label class="f">Asset no.<input id="fa_code" style="width:100px"></label><label class="f">Category<input id="fa_cat" placeholder="Gym equipment"></label>
+    <label class="f">Cost account<select id="fa_acc">${accOpts(assetAccs, assetAccs.find(a=>a.code==='1500')?.id)}</select></label></div>
+   <div class="row" style="margin-top:10px"><label class="f">Bought on<input type="date" id="fa_date" value="${today()}"></label><label class="f">Cost AED<input id="fa_cost"></label><label class="f">Useful life (months)<input id="fa_life" value="60" style="width:90px"></label><label class="f">Value at end AED<input id="fa_salv" value="0" style="width:110px"></label>
+    <label class="f">Method<select id="fa_method"><option value="straight_line">Straight line (same each month)</option><option value="reducing_balance">Reducing balance (more at first)</option></select></label></div>
+   <div class="row" style="margin-top:10px"><label class="f">How was it paid?<select id="fa_paid"><option value="">Already in the books (vendor bill to the cost account, or opening balance)</option>${cash.map(c=>`<option value="${c.id}">Paid now from ${esc(c.name)}</option>`).join('')}</select></label>
+    <label class="f" style="flex:1">Note<input id="fa_note"></label><button class="btn p" id="fa_add">Add asset</button></div></div>`
+  :'<div class="card"><p class="muted">Branch managers and the Owner add assets and post depreciation.</p></div>'}`;
+};
+bind.assets = async ()=>{
+  $('#fa_csv').onclick = ()=>exportCsv($('#fa_tbl'), 'fixed-assets-'+today()+'.csv');
+  if($('#fa_branch')) $('#fa_branch').onchange = async()=>{ const c=await q(`select id, name from accounts where is_cash and active and branch_id=$1 order by code`, [$('#fa_branch').value]);
+    $('#fa_paid').innerHTML = `<option value="">Already in the books (vendor bill to the cost account, or opening balance)</option>`+c.map(x=>`<option value="${x.id}">Paid now from ${esc(x.name)}</option>`).join(''); };
+  if($('#fa_add')) $('#fa_add').onclick = ()=>act(async()=>{
+    if(!$('#fa_name').value.trim()) throw new Error('Enter the asset name.'); if(fils($('#fa_cost').value)<=0) throw new Error('Enter the cost.');
+    await q(`select register_asset($1,$2,$3,$4,$5,$6,$7,$8::dep_method,$9,$10,$11,$12)`, [$('#fa_branch').value, $('#fa_name').value.trim(), $('#fa_cat').value.trim(), $('#fa_date').value,
+      fils($('#fa_cost').value), parseInt($('#fa_life').value)||60, fils($('#fa_salv').value||0), $('#fa_method').value, $('#fa_acc').value, $('#fa_paid').value||null, $('#fa_code').value.trim(), $('#fa_note').value.trim()]);
+  }, 'Asset added.');
+  if($('#fa_run')) $('#fa_run').onclick = ()=>act(async()=>{ const m=$('#fa_upto').value; const end=new Date(+m.slice(0,4), +m.slice(5,7), 0); const d=end.getFullYear()+'-'+String(end.getMonth()+1).padStart(2,'0')+'-'+String(end.getDate()).padStart(2,'0');
+    return (await q1(`select run_depreciation($1::date, $2::uuid) n`, [d, scope==='all'?null:scope])).n; }, n=>n?`Depreciation posted: ${n} monthly entr${n>1?'ies':'y'}.`:'Nothing to post: depreciation is up to date.');
+  document.querySelectorAll('[data-disp]').forEach(b=>b.onclick=async()=>{
+    const a = await q1(`select * from asset_register where id=$1`, [b.dataset.disp]);
+    const cash = await q(`select id, name from accounts where is_cash and active and branch_id=$1 order by code`, [a.branch_id]);
+    const v = await ask('Sell or scrap '+a.name, `Book value AED ${aed(a.book_value_fils)}. Post depreciation up to the month before first, so the gain or loss is right. Leave the amount at 0 if it was scrapped.`,
+      [{k:'date',label:'Date',value:today()},{k:'amt',label:'Sold for AED',value:'0'},{k:'acc',label:'Money received into',options:cash.map(c=>[c.id,c.name])}]);
+    if(v) act(()=>q(`select dispose_asset($1,$2,$3,$4)`, [a.id, v.date, fils(v.amt||0), fils(v.amt||0)>0?v.acc:null]), 'Asset removed from the books; gain or loss posted to 4910.');
+  });
+};
+
+// ------------------------------------------------------------------ recurring entries
+let recLines = [{}];
+VIEWS.recurring = async ()=>{
+  const sc = scope==='all'?null:scope;
+  const rows = await q(`select t.*, b.code, v.name vname, d.number last_no, is_branch_manager(t.branch_id) m,
+      (select coalesce(sum(coalesce((x->>'amount_fils')::bigint,0) + coalesce((x->>'debit_fils')::bigint,0)),0) from jsonb_array_elements(t.lines) x) amt
+    from recurring_templates t join branches b on b.id=t.branch_id left join vendors v on v.id=t.vendor_id left join documents d on d.id=t.last_doc_id
+    where ($1::uuid is null or t.branch_id=$1) order by t.active desc, t.next_date`, [sc]);
+  const due = rows.filter(r=>r.active && r.next_date<=today() && (!r.end_date || r.next_date<=r.end_date));
+  const ml = await managerBranches();
+  const kindName = {bill:'Vendor bill', payment:'Expense paid', journal:'Journal', invoice:'Customer invoice'};
+  return `<div class="card"><h2>Recurring entries</h2><p class="muted">Rent, salaries, internet, a corporate client's monthly invoice: set them up once and post each one when it is due, or all due ones together. Nothing posts by itself without a click in this test; in the live system a scheduled job can post them every morning.</p>
+   ${due.length?`<div class="note"><b>${due.length} due now.</b> ${ml.length?'<button class="btn s p" id="rc_all">Post all due</button>':''}</div>`:''}
+   <table id="rc_tbl"><tr><th>Branch</th><th>Name</th><th>Type</th><th>Every</th><th>Next date</th><th>Ends</th><th class="n">Amount</th><th>Last posted</th><th>Status</th><th></th></tr>
+   ${rows.map(r=>`<tr><td>${esc(r.code)}</td><td>${esc(r.name)}${r.vname?`<div class="muted" style="font-size:12px">${esc(r.vname)}</div>`:''}</td><td>${kindName[r.doc_type]}</td><td>${r.frequency}</td><td>${dshow(r.next_date)}${r.active&&r.next_date<=today()?' <span class="pill pending">due</span>':''}</td><td>${dshow(r.end_date)||'—'}</td>
+     <td class="n">${aed(r.amt)}</td><td>${esc(r.last_no||'—')} <span class="muted">(${r.times_posted}×)</span></td><td>${r.active?'active':'<span class="muted">paused</span>'}</td>
+     <td style="white-space:nowrap">${r.m?`${r.active?`<button class="btn s p" data-rpost="${r.id}">Post next</button> <button class="btn s" data-rskip="${r.id}">Skip</button> `:''}<button class="btn s" data-rtog="${r.id}">${r.active?'Pause':'Resume'}</button> <button class="btn s" data-rdel="${r.id}">Delete</button>`:''}</td></tr>`).join('')}
+   </table>${rows.length?'':'<p class="muted">No recurring entries yet.</p>'}</div>
+  ${ml.length?`<div class="card"><h2>New recurring entry</h2>
+   <div class="row"><label class="f">Branch<select id="rc_branch">${bOpt(ml, pickBranch(ml))}</select></label><label class="f">Name<input id="rc_name" placeholder="e.g. Rent"></label>
+    <label class="f">Type<select id="rc_type"><option value="bill">Vendor bill (pay later)</option><option value="payment">Expense paid from cash/bank</option><option value="journal">Journal</option><option value="invoice">Customer invoice</option></select></label>
+    <label class="f">Every<select id="rc_freq"><option value="monthly">month</option><option value="quarterly">3 months</option><option value="yearly">year</option><option value="weekly">week</option></select></label>
+    <label class="f">First date<input type="date" id="rc_next" value="${today()}"></label><label class="f">End date (optional)<input type="date" id="rc_end"></label></div>
+   <div class="row" style="margin-top:10px"><label class="f" id="rc_party_w">Vendor<select id="rc_party"></select></label><label class="f" id="rc_cash_w">Paid from<select id="rc_cash"></select></label>
+    <label class="chk" id="rc_vat_w"><input type="checkbox" id="rc_vat" checked> VAT 5% on top</label><label class="f" id="rc_due_w">Due after (days)<input id="rc_due" value="0" style="width:80px"></label></div>
+   <h3>Lines</h3><table class="lines"><tr><th style="width:36%">Account</th><th>Description</th><th style="width:15%" class="n" id="rc_h1">Amount</th><th style="width:15%" class="n" id="rc_h2">Credit</th><th></th></tr><tbody id="rc_lines"></tbody></table>
+   <div class="row" style="margin-top:10px"><button class="btn s" id="rc_add">+ Add line</button><button class="btn p" id="rc_save">Save recurring entry</button></div></div>`
+  :'<div class="card"><p class="muted">Branch managers and the Owner set up recurring entries.</p></div>'}`;
+};
+bind.recurring = async ()=>{
+  $('#rc_tbl') && ($('#rc_tbl').ondblclick=null);
+  if($('#rc_all')) $('#rc_all').onclick = ()=>act(async()=>(await q1(`select post_due_recurring(current_date, $1::uuid) n`, [scope==='all'?null:scope])).n, n=>`${n} entr${n===1?'y':'ies'} posted.`);
+  document.querySelectorAll('[data-rpost]').forEach(b=>b.onclick=()=>act(async()=>(await q1(`select post_recurring($1) r`,[b.dataset.rpost])).r, r=>'Posted '+r+'.'));
+  document.querySelectorAll('[data-rskip]').forEach(b=>b.onclick=()=>act(async()=>(await q1(`select skip_recurring($1)::text d`,[b.dataset.rskip])).d, d=>'Skipped. Next date '+dshow(d)+'.'));
+  document.querySelectorAll('[data-rtog]').forEach(b=>b.onclick=()=>act(()=>q(`update recurring_templates set active = not active where id=$1`,[b.dataset.rtog]),'Saved.'));
+  document.querySelectorAll('[data-rdel]').forEach(b=>b.onclick=async()=>{ if(await ask('Delete recurring entry','Documents already posted stay. Only the schedule is removed.')) act(()=>q(`delete from recurring_templates where id=$1`,[b.dataset.rdel]),'Deleted.'); });
+  if(!$('#rc_branch')) return;
+  const all = await q(`select id, code, name, type, branch_id, is_cash from accounts where active order by code`);
+  const vendors = await q(`select id, name from vendors where active order by name`), custs = await q(`select id, name from customers where active order by name`);
+  const type = ()=>$('#rc_type').value;
+  const accsFor = ()=>{ const br=$('#rc_branch').value; const t=type();
+    if(t==='journal') return all.filter(a=>!a.branch_id || a.branch_id===br);
+    if(t==='invoice') return all.filter(a=>a.type==='income');
+    return all.filter(a=>!a.is_cash && (a.type==='expense' || a.type==='asset')); };
+  const draw = ()=>{ const t=type(), jv=t==='journal', list=accsFor();
+    $('#rc_party_w').style.display = jv?'none':''; $('#rc_party_w').firstChild.textContent = t==='invoice'?'Customer':'Vendor';
+    $('#rc_party').innerHTML = (t==='invoice'?custs:vendors).map(v=>`<option value="${v.id}">${esc(v.name)}</option>`).join('') + (t==='payment'?'<option value="">— none —</option>':'');
+    $('#rc_cash_w').style.display = t==='payment'?'':'none'; $('#rc_vat_w').style.display = jv?'none':''; $('#rc_due_w').style.display = ['bill','invoice'].includes(t)?'':'none';
+    $('#rc_h1').textContent = jv?'Debit':'Amount'; $('#rc_h2').style.display = jv?'':'none';
+    $('#rc_lines').innerHTML = recLines.map((l,i)=>`<tr><td><select data-i="${i}" data-k="acc">${accOpts(list, l.acc && list.some(a=>a.id===l.acc) ? l.acc : (list.find(a=>a.code==='5110')||list[0])?.id)}</select></td>
+      <td><input data-i="${i}" data-k="desc" value="${esc(l.desc||'')}"></td><td><input data-i="${i}" data-k="a" value="${esc(l.a||'')}" style="text-align:right"></td>
+      <td ${jv?'':'style="display:none"'}><input data-i="${i}" data-k="c" value="${esc(l.c||'')}" style="text-align:right"></td><td><button class="btn s" data-del="${i}">✕</button></td></tr>`).join('');
+    recLines.forEach((l,i)=>{ l.acc = document.querySelector(`#rc_lines [data-i="${i}"][data-k="acc"]`).value; });
+    $('#rc_lines').querySelectorAll('[data-k]').forEach(el=>el.onchange=el.oninput=()=>{ recLines[+el.dataset.i][el.dataset.k]=el.value; });
+    $('#rc_lines').querySelectorAll('[data-del]').forEach(el=>el.onclick=()=>{ recLines.splice(+el.dataset.del,1); if(!recLines.length) recLines=[{}]; draw(); }); };
+  const cashFill = async ()=>{ const c=await q(`select id, name from accounts where is_cash and active and branch_id=$1 order by code`,[$('#rc_branch').value]); $('#rc_cash').innerHTML=c.map(x=>`<option value="${x.id}">${esc(x.name)}</option>`).join(''); };
+  $('#rc_type').onchange = ()=>{ if(type()==='journal' && recLines.length<2) recLines.push({}); draw(); };
+  $('#rc_branch').onchange = async()=>{ await cashFill(); draw(); };
+  $('#rc_add').onclick = ()=>{ recLines.push({}); draw(); };
+  await cashFill(); draw();
+  $('#rc_save').onclick = ()=>act(async()=>{
+    const t=type(), jv=t==='journal'; if(!$('#rc_name').value.trim()) throw new Error('Give it a name, e.g. Rent.');
+    const lines = recLines.filter(l=>fils(l.a||0)||fils(l.c||0)).map(l=> jv ? {account_id:l.acc, description:l.desc||'', debit_fils:fils(l.a||0), credit_fils:fils(l.c||0)} : {account_id:l.acc, description:l.desc||$('#rc_name').value.trim(), amount_fils:fils(l.a||0), vat_code:'S'});
+    if(!lines.length) throw new Error('Add at least one line with an amount.');
+    if(jv){ const dr=lines.reduce((a,l)=>a+l.debit_fils,0), cr=lines.reduce((a,l)=>a+l.credit_fils,0); if(dr!==cr) throw new Error(`Debits (${aed(dr)}) and credits (${aed(cr)}) must be equal.`); }
+    const party = jv ? '' : ($('#rc_party').selectedOptions[0]?.textContent || $('#rc_name').value.trim());
+    await q(`insert into recurring_templates (branch_id,name,doc_type,frequency,next_date,end_date,vendor_id,customer_id,party_name,cash_account_id,payment_method,vat_applicable,vat_inclusive,due_days,lines)
+      values ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,false,$13,$14::jsonb)`,
+      [$('#rc_branch').value, $('#rc_name').value.trim(), t, $('#rc_freq').value, $('#rc_next').value, $('#rc_end').value||null,
+       ['bill','payment'].includes(t)?($('#rc_party').value||null):null, t==='invoice'?$('#rc_party').value:null, party,
+       t==='payment'?$('#rc_cash').value:null, t==='payment'?'bank_transfer':null, !jv && $('#rc_vat').checked, parseInt($('#rc_due').value)||0, JSON.stringify(lines)]);
+    recLines=[{}];
+  }, 'Recurring entry saved. Post it from the list when it is due.');
+};
+
+// ------------------------------------------------------------------ bank reconciliation
+let recon = {acc:null};
+VIEWS.bankrec = async ()=>{
+  const ml = await managerBranches();
+  const sc = scope==='all'?null:scope;
+  const accs = await q(`select a.id, a.code, a.name, b.code bcode from accounts a join branches b on b.id=a.branch_id where a.is_cash and a.active and is_branch_manager(a.branch_id) and ($1::uuid is null or a.branch_id=$1) order by a.code`, [sc]);
+  const hist = await q(`select r.*, a.name acc, b.code bcode, p.full_name who from bank_reconciliations r join accounts a on a.id=r.account_id join branches b on b.id=r.branch_id left join profiles p on p.id=r.completed_by
+     where ($1::uuid is null or r.branch_id=$1) order by r.statement_date desc`, [sc]);
+  if(!ml.length) return `<div class="card"><h2>Bank reconciliation</h2><p class="muted">Branch managers and the Owner reconcile bank accounts.</p></div>`;
+  if(!recon.acc || !accs.some(a=>a.id===recon.acc)) recon.acc = (accs.find(a=>a.code.startsWith('1020'))||accs[0])?.id;
+  const open = await q1(`select * from bank_reconciliations where account_id=$1 and status='open'`, [recon.acc]);
+  let work = '';
+  if(open){
+    const s = await q1(`select * from recon_summary($1)`, [open.id]);
+    const lines = await q(`select l.id, e.entry_date, l.debit_fils, l.credit_fils, l.memo, d.number, d.party_name, c.recon_id
+        from journal_lines l join journal_entries e on e.id=l.entry_id left join documents d on d.id=e.source_doc_id
+        left join bank_cleared c on c.journal_line_id=l.id
+       where l.account_id=$1 and e.entry_date <= $2 and (c.recon_id is null or c.recon_id=$3) order by e.entry_date, l.id`, [recon.acc, open.statement_date, open.id]);
+    work = `<div class="card"><h2>Reconcile to ${dshow(open.statement_date)}</h2>
+     <div class="grid" style="margin-bottom:10px"><div class="kpi"><span>Bank statement balance</span><b>${aed(s.statement_balance_fils)}</b></div><div class="kpi"><span>Ticked (cleared) balance</span><b>${aed(s.cleared_balance_fils)}</b></div>
+      <div class="kpi"><span>Difference</span><b style="color:${Number(s.difference_fils)?'var(--bad)':'var(--good)'}">${aed(s.difference_fils)}</b></div><div class="kpi"><span>Books balance</span><b>${aed(s.book_balance_fils)}</b></div></div>
+     <p class="muted">Tick each entry that appears on the bank statement. Entries not on the statement yet (cheques not cashed, deposits in transit) stay unticked and come forward next time. If the bank charged fees or paid interest, post them first (Bills & expenses or a journal), then tick them here.</p>
+     <table><tr><th style="width:40px">✓</th><th>Date</th><th>Document</th><th>Party / memo</th><th class="n">Money in</th><th class="n">Money out</th></tr>
+     ${lines.map(l=>`<tr><td><input type="checkbox" data-clr="${l.id}" ${l.recon_id?'checked':''}></td><td>${dshow(l.entry_date)}</td><td>${esc(l.number||'')}</td><td>${esc(l.party_name||'')}${l.memo?`<div class="muted" style="font-size:12px">${esc(l.memo)}</div>`:''}</td><td class="n">${Number(l.debit_fils)?aed(l.debit_fils):''}</td><td class="n">${Number(l.credit_fils)?aed(l.credit_fils):''}</td></tr>`).join('')}
+     </table>${lines.length?'':'<p class="muted">No entries on this account up to the statement date.</p>'}
+     <div class="row" style="margin-top:12px"><button class="btn s" id="br_tickall">Tick all</button><button class="btn p" id="br_done" ${Number(s.difference_fils)?'disabled':''}>Complete reconciliation</button><button class="btn" id="br_del">Delete this reconciliation</button></div></div>`;
+  }
+  return `<div class="card"><h2>Bank reconciliation</h2>
+   <div class="row"><label class="f" style="min-width:260px">Account<select id="br_acc">${accs.map(a=>`<option value="${a.id}" ${a.id===recon.acc?'selected':''}>${esc(a.code+' '+a.name)}</option>`).join('')}</select></label>
+    ${open?'':`<label class="f">Statement date<input type="date" id="br_date" value="${today()}"></label><label class="f">Statement closing balance AED<input id="br_bal"></label><button class="btn p" id="br_start">Start</button>`}</div></div>
+  ${work}
+  <div class="card"><h2>Completed reconciliations</h2><table><tr><th>Branch</th><th>Account</th><th>Statement date</th><th class="n">Statement balance</th><th>Status</th><th>By</th><th></th></tr>
+   ${hist.map(r=>`<tr><td>${esc(r.bcode)}</td><td>${esc(r.acc)}</td><td>${dshow(r.statement_date)}</td><td class="n">${aed(r.statement_balance_fils)}</td><td>${r.status==='completed'?tagPill('posted','reconciled'):tagPill('draft','open')}</td><td>${esc(r.who||'')}</td>
+     <td>${r.status==='completed'&&me.isOwner?`<button class="btn s" data-brundo="${r.id}">Undo</button>`:''}</td></tr>`).join('')}</table>${hist.length?'':'<p class="muted">None yet.</p>'}</div>`;
+};
+bind.bankrec = async ()=>{
+  if(!$('#br_acc')) return;
+  $('#br_acc').onchange = async(e)=>{ recon.acc=e.target.value; await render(); };
+  if($('#br_start')) $('#br_start').onclick = ()=>act(async()=>{ if($('#br_bal').value.trim()==='') throw new Error('Enter the closing balance shown on the bank statement.');
+    await q(`select start_reconciliation($1,$2,$3)`, [recon.acc, $('#br_date').value, fils($('#br_bal').value)]); }, 'Started. Tick the entries that are on the statement.');
+  const openId = async()=> (await q1(`select id from bank_reconciliations where account_id=$1 and status='open'`, [recon.acc]))?.id;
+  document.querySelectorAll('[data-clr]').forEach(c=>c.onchange=async()=>{ try{ await q(`select recon_toggle($1,$2,$3)`, [await openId(), +c.dataset.clr, c.checked]); const y=window.scrollY; await render(); window.scrollTo(0,y); }catch(e){ toast(cleanErr(e),'err'); } });
+  if($('#br_tickall')) $('#br_tickall').onclick = ()=>act(async()=>{ const id=await openId(); for(const c of document.querySelectorAll('[data-clr]')) if(!c.checked) await q(`select recon_toggle($1,$2,true)`, [id, +c.dataset.clr]); });
+  if($('#br_done')) $('#br_done').onclick = ()=>act(async()=>q(`select complete_reconciliation($1)`, [await openId()]), 'Reconciled. These entries are now locked as cleared.');
+  if($('#br_del')) $('#br_del').onclick = async()=>{ if(await ask('Delete reconciliation','Removes this open reconciliation and its ticks. Nothing in the books changes.')) act(async()=>q(`select delete_reconciliation($1)`, [await openId()]), 'Deleted.'); };
+  document.querySelectorAll('[data-brundo]').forEach(b=>b.onclick=async()=>{ if(await ask('Undo reconciliation','The ticks are removed and you can reconcile this statement again. Nothing in the books changes.')) act(()=>q(`select delete_reconciliation($1)`, [b.dataset.brundo]), 'Undone.'); });
+};
+
+// ------------------------------------------------------------------ year-end close
+VIEWS.yearend = async ()=>{
+  const rows = await q(`select y.*, b.code, b.name bname, p.full_name who from year_closings y join branches b on b.id=y.branch_id left join profiles p on p.id=y.closed_by
+     where ($1::uuid is null or y.branch_id=$1) order by y.year_end desc, b.code`, [scope==='all'?null:scope]);
+  const s = await q1(`select lock_date from company_settings`);
+  const lastYe = (new Date().getFullYear()-1)+'-12-31';
+  const prev = me.isOwner ? await q(`select b.code, b.name, (select coalesce(sum(case when a.type='income' then l.credit_fils-l.debit_fils else -(l.debit_fils-l.credit_fils) end),0)
+        from journal_lines l join journal_entries e on e.id=l.entry_id join accounts a on a.id=l.account_id where l.branch_id=b.id and e.entry_date <= $1 and a.type in ('income','expense')) open_profit,
+        (select count(*) from documents d where d.branch_id=b.id and d.status in ('draft','pending_approval') and d.doc_type<>'quotation' and d.doc_date <= $1) drafts
+      from branches b order by b.code`, [lastYe]) : [];
+  return `<div class="card"><h2>Year-end close</h2>
+   <p>Closing a year moves each branch's profit or loss for the year into <b>3030 Retained earnings</b>, so the new year's profit and loss starts at zero, and locks the year so nothing more can be posted in it. The Profit and loss report for the closed year still shows the full year.</p>
+   <p class="muted">Company lock date now: ${s.lock_date?dshow(s.lock_date):'none'}.</p>
+   ${me.isOwner?`<h3>Close a year</h3><div class="row"><label class="f">Year ends on<input type="date" id="ye_date" value="${lastYe}"></label>
+     <label class="f">Branches<select id="ye_scope"><option value="">All branches (and lock the company)</option>${branches.map(b=>`<option value="${b.id}">${esc(b.code)} only</option>`).join('')}</select></label>
+     <button class="btn p" id="ye_close">Close the year</button></div>
+     <h3>Before you close (as of ${dshow(lastYe)})</h3><table><tr><th>Branch</th><th class="n">Profit not yet closed</th><th>Drafts waiting</th></tr>
+     ${prev.map(p=>`<tr><td>${esc(p.code)} · ${esc(p.name)}</td><td class="n">${aed(p.open_profit)}</td><td>${Number(p.drafts)?`<span class="pill pending">${p.drafts} to post or delete</span>`:'none'}</td></tr>`).join('')}</table>
+     <p class="muted">Checklist: post depreciation to December, post all recurring entries due, recognise spread membership income, run December commissions, reconcile the bank, and check the trial balance. Then close.</p>`
+   :'<p class="note">Only the Owner closes or reopens a year. You can see the history below.</p>'}</div>
+  <div class="card"><h2>Closed years</h2><table><tr><th>Year end</th><th>Branch</th><th class="n">Profit moved to retained earnings</th><th>Status</th><th>Closed by</th><th></th></tr>
+   ${rows.map(r=>`<tr><td>${dshow(r.year_end)}</td><td>${esc(r.code)} · ${esc(r.bname)}</td><td class="n">${aed(r.profit_fils)}</td><td>${r.status==='closed'?tagPill('posted','closed'):tagPill('void','reopened')}</td><td>${esc(r.who||'')}</td>
+     <td>${r.status==='closed'&&me.isOwner?`<button class="btn s" data-reopen="${r.id}">Reopen</button>`:''}</td></tr>`).join('')}</table>${rows.length?'':'<p class="muted">No year closed yet.</p>'}</div>`;
+};
+bind.yearend = async ()=>{
+  if($('#ye_close')) $('#ye_close').onclick = async()=>{ const d=$('#ye_date').value, b=$('#ye_scope').value;
+    if(!await ask('Close the year', `Close the year ending ${dshow(d)} for ${b?branches.find(x=>x.id===b)?.code:'all branches'}? Profit moves to retained earnings and nothing more can be posted up to that date. You can reopen it later if needed.`)) return;
+    act(async()=>(await q1(`select close_year($1::date, $2::uuid[]) n`, [d, b?[b]:null])).n, n=>`Year closed for ${n} branch${n>1?'es':''}.`); };
+  document.querySelectorAll('[data-reopen]').forEach(x=>x.onclick=async()=>{ const v=await ask('Reopen year','The closing entry is reversed and the year is unlocked for this branch, so corrections can be posted. Close it again afterwards.',[{k:'why',label:'Reason',value:''}]);
+    if(v) act(()=>q(`select reopen_year($1,$2)`,[x.dataset.reopen, v.why]),'Year reopened.'); });
+};
+
+// ------------------------------------------------------------------ settings
+VIEWS.settings = async ()=>{
+  const s = await q1(`select * from company_settings`);
+  const bs = await q(`select * from branches order by code`);
+  const o = me.isOwner;
+  const th = s.theme || 'ocean';
+  return `<div class="card"><h2>Company and branding</h2>${o?'':'<p class="note">Only the Owner can change these. You can see them.</p>'}
+   <div class="row" style="align-items:flex-start">
+    <div><div class="f" style="font-size:12px;color:var(--muted);margin-bottom:4px">Logo</div><div class="logo-box" id="b_logoPrev">${s.logo_data?`<img src="${esc(s.logo_data)}" alt="Logo">`:'No logo'}</div>
+     ${o?`<div class="row" style="margin-top:6px;gap:6px"><label class="btn s" style="min-width:0">Upload<input type="file" id="b_logo" accept="image/*" hidden></label>${s.logo_data?'<button class="btn s" id="b_logoDel" style="min-width:0">Remove</button>':''}</div>`:''}</div>
+    <div style="flex:1;display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px">
+     <label class="f">Company name<input id="b_name" value="${esc(s.company_name)}" ${o?'':'disabled'}></label>
+     <label class="f">Company name (Arabic)<input id="b_namear" dir="rtl" value="${esc(s.company_name_ar||'')}" ${o?'':'disabled'}></label>
+     <label class="f">Address<input id="b_addr" value="${esc(s.address||'')}" ${o?'':'disabled'}></label>
+     <label class="f">Phone<input id="b_phone" value="${esc(s.phone||'')}" ${o?'':'disabled'}></label>
+     <label class="f">Email<input id="b_email" value="${esc(s.email||'')}" ${o?'':'disabled'}></label>
+     <label class="f">Website<input id="b_web" value="${esc(s.website||'')}" ${o?'':'disabled'}></label>
+     <label class="f" style="grid-column:1/-1">Note printed at the bottom of receipts and invoices (bank details, terms)<input id="b_foot" value="${esc(s.footer_note||'')}" ${o?'':'disabled'}></label>
+    </div></div>
+   <h3>Colour theme</h3>
+   <div class="swatches">${Object.entries(THEMES).map(([k,t])=>`<button type="button" class="sw ${k===th?'on':''}" data-theme="${k}" ${o?'':'disabled'}><i style="background:${t.head}"><b style="background:${t.accent}"></b></i>${esc(t.name)}</button>`).join('')}</div>
+   <div class="row" style="margin-top:10px"><label class="chk"><input type="checkbox" id="b_custom" ${s.accent_color?'checked':''} ${o?'':'disabled'}> Use my own button colour</label><input type="color" id="b_accent" value="${esc(s.accent_color||THEMES[th].accent)}" ${o?'':'disabled'} style="width:60px;padding:2px;height:34px"></div>
+   <p class="muted">The theme applies to every login, and the logo and details print on every receipt, invoice and quotation.</p>
+   ${o?'<div class="row" style="margin-top:8px"><button class="btn p" id="b_save">Save company and branding</button></div>':''}</div>
+  <div class="card"><h2>Owner settings</h2>${o?'':'<p class="note">Only the Owner can change these. You can see them.</p>'}
+   <div class="row"><label class="chk"><input type="checkbox" id="g_vat" ${s.vat_registered?'checked':''} ${o?'':'disabled'}> Company is VAT registered</label>
+    <label class="f">TRN<input id="g_trn" value="${esc(s.trn||'')}" ${o?'':'disabled'}></label>
+    <label class="f">VAT rate %<input id="g_rate" value="${s.vat_rate_bp/100}" ${o?'':'disabled'} style="width:80px"></label>
+    <label class="chk"><input type="checkbox" id="g_incl" ${s.default_vat_inclusive?'checked':''} ${o?'':'disabled'}> Prices include VAT by default</label></div>
+   <div class="row" style="margin-top:12px"><label class="f">Income from memberships<select id="g_rec" ${o?'':'disabled'}><option value="spread" ${s.default_recognition==='spread'?'selected':''}>Spread over the membership</option><option value="when_paid" ${s.default_recognition==='when_paid'?'selected':''}>Count when paid</option></select></label>
+    <label class="f">…for plans of at least (months)<input id="g_min" value="${s.spread_min_months}" ${o?'':'disabled'} style="width:80px"></label>
+    <label class="f">Front desk discount limit %<input id="g_disc" value="${s.front_desk_discount_limit_bp/100}" ${o?'':'disabled'} style="width:80px"></label>
+    <label class="f">Freeze days per year<input id="g_frz" value="${s.freeze_max_days_year}" ${o?'':'disabled'} style="width:80px"></label>
+    <label class="f">Lock books up to<input type="date" id="g_lock" value="${s.lock_date||''}" ${o?'':'disabled'}></label></div>
+   ${o?'<div class="row" style="margin-top:14px"><button class="btn p" id="g_save">Save settings</button></div>':''}</div>
+  <div class="card"><h2>Backup and restore</h2>
+   ${o?`<p>Save everything (branches, members, documents, ledger, settings, logo) as one file on this phone or computer. Supabase also keeps its own daily backup. To restore from a file, ask Claude.</p>
+   <div class="row"><button class="btn p" id="bk_save">Save backup file</button></div>
+   <p class="muted" style="margin-top:10px">${lastBackup()?'Last backup from this device: '+esc(new Date(lastBackup()).toLocaleString('en-GB')):'No backup saved from this device yet.'} The file goes to your Downloads folder; move it to Google Drive or a USB drive for safekeeping.</p>`
+   :'<p class="muted">Only the Owner can back up or restore.</p>'}</div>
+  <div class="card"><h2>Branches</h2><table><tr><th>Code</th><th>Name</th><th>Address</th><th>VAT</th><th>Status</th></tr>
+   ${bs.map(b=>`<tr><td>${esc(b.code)}</td><td>${esc(b.name)}</td><td>${esc(b.address)}</td><td>${o?`<select data-bvat="${b.id}"><option value="" ${b.vat_applies==null?'selected':''}>Follow company</option><option value="false" ${b.vat_applies===false?'selected':''}>No VAT in this branch</option></select>`:(b.vat_applies===false?'No VAT':'Follows company')}</td><td>${b.active?'active':'inactive'}</td></tr>`).join('')}</table>
+   ${o?`<h3>Add a branch</h3><div class="row"><label class="f">Code<input id="n_code" placeholder="AUH" style="width:90px"></label><label class="f">Name<input id="n_name" placeholder="Abu Dhabi"></label><button class="btn" id="n_add">Add branch</button></div><p class="muted">Adds the branch with its own cash, bank and card accounts and its own number series.</p>`:''}</div>
+  <div class="card"><h2>My login</h2><p class="muted">Signed in as ${esc(me.email)} (${esc(me.role)}).</p>
+   <div class="row"><label class="f">New password<input type="password" id="me_pw" autocomplete="new-password" minlength="8"></label><button class="btn" id="me_pwsave">Change my password</button></div></div>
+  ${o?`<div class="card"><h2>Staff logins</h2><p class="muted">Each person has their own login. A branch login sees only its branch. Give them the email and first password; they can change the password in Settings.</p>
+   <table class="stack"><tr><th>Email</th><th>Name</th><th>Branch</th><th>Role</th><th>Last sign in</th><th></th></tr>
+   ${(await staffList()).map(u=>`<tr><td>${esc(u.email)}</td><td>${esc(u.full_name)}</td><td>${esc(u.branch_code||'All')}</td><td>${esc(String(u.role||'').replace('_',' '))}</td><td>${u.last_sign_in?dshow(u.last_sign_in):'never'}</td>
+     <td>${u.user_id!==me.id?`<button class="btn s" data-stpw="${u.user_id}">New password</button> <button class="btn s" data-stoff="${u.user_id}" data-on="${u.active?1:0}">${u.active?'Block':'Unblock'}</button>`:''}</td></tr>`).join('')}</table>
+   <h3>Add a login</h3><div class="row"><label class="f">Email<input id="st_email" type="email"></label><label class="f">Name<input id="st_name"></label>
+    <label class="f">Branch<select id="st_branch">${bs.map(b=>`<option value="${b.id}">${esc(b.code)} · ${esc(b.name)}</option>`).join('')}<option value="">All branches (Finance)</option></select></label>
+    <label class="f">Role<select id="st_role"><option value="front_desk">Front desk</option><option value="branch_manager">Branch manager</option><option value="viewer">Viewer (read only)</option><option value="finance">Finance (all branches)</option></select></label>
+    <label class="f">First password<input id="st_pw" type="text" autocomplete="off" minlength="8"></label><button class="btn p" id="st_add">Create login</button></div></div>`:''}`;
+};
+async function staffList(){ const { data, error } = await sb.rpc('staff_logins'); if(error) throw new Error(error.message); return data||[]; }
+async function staffAdmin(body){ const { data, error } = await sb.functions.invoke('staff-admin', { body });
+  if(error){ let m = error.message; try{ const j = await error.context.json(); m = j.error || m; }catch(e){} throw new Error(m); } if(data?.error) throw new Error(data.error); return data; }
+let pendingLogo; // undefined = unchanged, null = removed, string = new
+bind.settings = async ()=>{
+  if($('#bk_save')) $('#bk_save').onclick = async()=>{
+    try{ const b = await makeBackup(); const name = 'ledgerbook-multibranch-backup-' + today() + '.json';
+      await saveFile(name, JSON.stringify(b)); try{ localStorage.setItem('lbmb-last-backup', new Date().toISOString()); }catch(e){}
+      const n = Object.values(b.tables).reduce((a,r)=>a+r.length,0); toast(`Backup saved: ${name} (${n} records).`,'ok'); await render();
+    }catch(e){ toast('Backup not saved: '+cleanErr(e),'err'); }
+  };
+  if($('#me_pwsave')) $('#me_pwsave').onclick = ()=>act(async()=>{ const pw=$('#me_pw').value; if(pw.length<8) throw new Error('Use at least 8 characters.'); const { error } = await sb.auth.updateUser({ password:pw }); if(error) throw error; }, 'Your password is changed.');
+  if($('#st_add')) $('#st_add').onclick = ()=>act(async()=>{ const pw=$('#st_pw').value; if(pw.length<8) throw new Error('First password: at least 8 characters.');
+    await staffAdmin({ action:'create', email:$('#st_email').value.trim(), full_name:$('#st_name').value.trim(), branch_id:$('#st_branch').value||null, role:$('#st_role').value, password:pw }); }, 'Login created. Give the person the email and first password.');
+  document.querySelectorAll('[data-stpw]').forEach(b=>b.onclick=async()=>{ const v=await ask('New password','Set a new password for this login and tell the person.',[{k:'pw',label:'New password (at least 8 characters)',value:''}]);
+    if(v) act(async()=>{ if((v.pw||'').length<8) throw new Error('Use at least 8 characters.'); await staffAdmin({ action:'password', user_id:b.dataset.stpw, password:v.pw }); }, 'Password changed.'); });
+  document.querySelectorAll('[data-stoff]').forEach(b=>b.onclick=async()=>{ const on=b.dataset.on==='1'; if(!await ask(on?'Block login':'Unblock login', on?'This person can no longer sign in. Their past work stays.':'This person can sign in again.')) return;
+    act(()=>staffAdmin({ action: on?'block':'unblock', user_id:b.dataset.stoff }), on?'Blocked.':'Unblocked.'); });
+  pendingLogo = undefined;
+  let theme = (await q1(`select theme from company_settings`)).theme || 'ocean';
+  const preview = ()=>applyTheme(theme, $('#b_custom')?.checked ? $('#b_accent').value : null);
+  document.querySelectorAll('[data-theme]').forEach(b=>b.onclick=()=>{ theme=b.dataset.theme; document.querySelectorAll('[data-theme]').forEach(x=>x.classList.toggle('on', x===b)); if(!$('#b_custom').checked) $('#b_accent').value=THEMES[theme].accent; preview(); });
+  if($('#b_custom')){ $('#b_custom').onchange=preview; $('#b_accent').oninput=()=>{ $('#b_custom').checked=true; preview(); }; }
+  if($('#b_logo')) $('#b_logo').onchange = async (e)=>{ try{ pendingLogo = await readLogo(e.target.files[0]); $('#b_logoPrev').innerHTML=`<img src="${esc(pendingLogo)}" alt="Logo">`; toast('Logo ready. Click "Save company and branding".'); }catch(err){ toast(cleanErr(err),'err'); } };
+  if($('#b_logoDel')) $('#b_logoDel').onclick = ()=>{ pendingLogo = null; $('#b_logoPrev').textContent='No logo'; };
+  if($('#b_save')) $('#b_save').onclick = ()=>act(async()=>{
+    await q(`update company_settings set company_name=$1, company_name_ar=$2, address=$3, phone=$4, email=$5, website=$6, footer_note=$7, theme=$8, accent_color=$9,
+             logo_data = case when $10::boolean then $11 else logo_data end, updated_at=now()`,
+      [$('#b_name').value.trim(), $('#b_namear').value.trim(), $('#b_addr').value.trim(), $('#b_phone').value.trim(), $('#b_email').value.trim(), $('#b_web').value.trim(), $('#b_foot').value.trim(),
+       theme, $('#b_custom').checked ? $('#b_accent').value : null, pendingLogo!==undefined, pendingLogo===undefined?null:pendingLogo]);
+    await loadBranding();
+  }, 'Company details and theme saved.');
+  if($('#g_save')) $('#g_save').onclick = ()=>act(()=>q(`update company_settings set vat_registered=$1, trn=$2, vat_rate_bp=$3, default_vat_inclusive=$4, default_recognition=$5, spread_min_months=$6, front_desk_discount_limit_bp=$7, freeze_max_days_year=$8, lock_date=$9, updated_at=now()`,
+    [$('#g_vat').checked,$('#g_trn').value||null,Math.round(parseFloat($('#g_rate').value)*100),$('#g_incl').checked,$('#g_rec').value,+$('#g_min').value,Math.round(parseFloat($('#g_disc').value)*100),+$('#g_frz').value,$('#g_lock').value||null]),'Settings saved.');
+  document.querySelectorAll('[data-bvat]').forEach(s=>s.onchange=()=>act(()=>q(`update branches set vat_applies=$2 where id=$1`,[s.dataset.bvat, s.value===''?null:false]),'Saved.'));
+  if($('#n_add')) $('#n_add').onclick = ()=>act(async()=>{ await q(`select add_branch($1,$2)`,[$('#n_code').value.trim().toUpperCase(),$('#n_name').value.trim()]); await signIn(me); },'Branch added.');
+};
+
+// ------------------------------------------------------------------ audit
+VIEWS.audit = async ()=>{
+  const rows = await q(`select a.at, a.table_name, a.action, a.row_id, p.full_name who, b.code from audit_log a left join profiles p on p.id=a.user_id left join branches b on b.id=a.branch_id order by a.id desc limit 150`);
+  return `<div class="card"><h2>Audit trail</h2><p class="muted">Every change is recorded automatically. Owner sees all; branch managers see their branch; front desk sees none.</p>
+   <table><tr><th>When</th><th>Who</th><th>Branch</th><th>Table</th><th>Action</th></tr>${rows.map(r=>`<tr><td>${new Date(r.at).toLocaleString('en-GB')}</td><td>${esc(r.who||'system')}</td><td>${esc(r.code||'')}</td><td>${esc(r.table_name)}</td><td>${esc(r.action)}</td></tr>`).join('')}</table>${rows.length?'':'<p class="muted">Nothing visible for this login.</p>'}</div>`;
+};
+
+boot().catch(e=>{ $('#main').innerHTML = `<div class="card"><h2>Could not start</h2><p>Error: ${esc(cleanErr(e))}</p><p class="muted">Browser: ${esc(navigator.userAgent)}</p><p class="muted">Check the internet connection and reload. If it keeps happening, send Claude a screenshot.</p></div>`; console.error(e); });
+</script>
+</body>
+</html>
